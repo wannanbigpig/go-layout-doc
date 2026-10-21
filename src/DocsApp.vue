@@ -32,7 +32,7 @@
       <aside class="docs-sidebar">
         <label class="docs-search">
           <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.7" cy="8.7" r="5.5" /><path d="m13 13 4 4" /></svg>
-          <input v-model.trim="searchQuery" type="search" placeholder="搜索文档" aria-label="搜索文档" />
+          <input v-model.trim="searchQuery" type="search" placeholder="搜索文档正文与标题" aria-label="搜索文档" />
           <kbd>/</kbd>
         </label>
 
@@ -45,18 +45,34 @@
               type="button"
               :class="{ active: guide.id === currentGuide.id }"
               :aria-current="guide.id === currentGuide.id ? 'page' : undefined"
-              @click="openGuide(guide.id)"
+              @click="openGuide(guide.id, guide.hash)"
             >
               <span>{{ guide.index }}</span>
-              <div><b>{{ guide.title }}</b><small>{{ guide.shortTitle }}</small></div>
+              <div><b>{{ guide.title }}</b><small>{{ guide.snippet || guide.shortTitle }}</small></div>
             </button>
           </template>
-          <p v-if="filteredGroups.length === 0" class="nav-empty">没有匹配的教程</p>
+          <p v-if="searchLoading" class="nav-empty" role="status">正在搜索正文…</p>
+          <p v-else-if="filteredGroups.length === 0" class="nav-empty" role="status">未找到匹配内容，请更换关键词。</p>
+          <button v-if="searchQuery" type="button" @click="searchQuery = ''">清空搜索</button>
+          <p v-if="searchError" class="nav-empty" role="alert">部分文档未能加载。<button type="button" @click="loadSearchIndex">重试搜索</button></p>
         </nav>
 
       </aside>
 
       <main class="docs-main">
+        <div class="mobile-doc-search">
+          <label class="docs-search">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.7" cy="8.7" r="5.5" /><path d="m13 13 4 4" /></svg>
+            <input v-model.trim="searchQuery" type="search" placeholder="搜索文档正文与标题" aria-label="搜索文档" />
+          </label>
+          <div v-if="searchQuery" class="mobile-search-results" aria-label="文档搜索结果">
+            <p v-if="searchLoading" role="status">正在搜索正文…</p>
+            <p v-else-if="searchResults.length === 0" role="status">未找到匹配内容，请更换关键词。</p>
+            <button v-for="guide in searchResults" :key="guide.id" type="button" @click="openGuide(guide.id, guide.hash)"><b>{{ guide.title }}</b><small>{{ guide.snippet }}</small></button>
+            <button type="button" @click="searchQuery = ''">清空搜索</button>
+            <p v-if="searchError" role="alert">部分文档未能加载。<button type="button" @click="loadSearchIndex">重试搜索</button></p>
+          </div>
+        </div>
         <div class="mobile-guide-select">
           <span>当前文档</span>
           <select :value="currentGuide.id" aria-label="选择文档" @change="openGuide($event.target.value)">
@@ -101,7 +117,7 @@
 </template>
 
 <script setup>
-import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { marked } from 'marked'
 import DOMPurify from 'dompurify'
 import Prism from 'prismjs'
@@ -112,6 +128,7 @@ import 'prismjs/components/prism-json.js'
 import 'prismjs/components/prism-sql.js'
 import { getPreferredTheme, initTheme, toggleTheme } from './theme.js'
 import { useGuideContent, guideHref } from './guide-content.js'
+import { useGuideSearch, searchGuides } from './guide-search.js'
 
 const theme = ref(typeof window !== 'undefined' ? getPreferredTheme() : 'light')
 
@@ -145,6 +162,9 @@ const guideContentLoaders = {
 
 const guideFiles = { overview: 'README.md', permissions: 'permissions.md', 'system-config': 'system-config.md', 'sms-providers': 'sms-providers.md', 'storage-providers': 'storage-providers.md', 'task-runtime': 'task-runtime.md', 'deployment-upgrades': 'deployment-upgrades.md' }
 const searchQuery = ref('')
+const { contents: searchContents, loading: searchLoading, error: searchError, load: loadSearchIndex, dispose: disposeSearch } = useGuideSearch(guideContentLoaders)
+const searchResults = computed(() => searchGuides(guides, searchContents.value, searchQuery.value))
+watch(searchQuery, (query) => { if (query) void loadSearchIndex() })
 const currentGuideId = ref(resolveGuideFromUrl())
 const readingProgress = ref(0)
 const activeHeading = ref('')
@@ -159,10 +179,7 @@ const currentIndex = computed(() => guides.findIndex((guide) => guide.id === cur
 const previousGuide = computed(() => guides[currentIndex.value - 1])
 const nextGuide = computed(() => guides[currentIndex.value + 1])
 const filteredGroups = computed(() => {
-  const keyword = searchQuery.value.toLowerCase()
-  const matched = keyword
-    ? guides.filter((guide) => `${guide.title} ${guide.shortTitle} ${guide.category}`.toLowerCase().includes(keyword))
-    : guides
+  const matched = searchResults.value
   return ['开始', '核心教程', '扩展开发', '运维与发布'].map((name) => ({ name, guides: matched.filter((guide) => guide.group === name) })).filter((group) => group.guides.length)
 })
 
@@ -288,12 +305,12 @@ function setupHeadingObserver() {
   headings.forEach((h) => headingObserver.observe(h))
 }
 
-function openGuide(id) {
+function openGuide(id, hash = '') {
   if (!guides.some((guide) => guide.id === id)) return
   currentGuideId.value = id
   const url = new URL(window.location.href)
   url.searchParams.set('guide', id)
-  url.hash = ''
+  url.hash = hash
   window.history.pushState({ guide: id }, '', url)
   document.title = `${currentGuide.value.title} · Gin Layout 文档`
   window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -324,8 +341,8 @@ async function handleContentClick(event) {
 
   if (href.startsWith('?guide=')) {
     event.preventDefault()
-    const id = new URL(link.href).searchParams.get('guide')
-    openGuide(id)
+    const target = new URL(link.href)
+    openGuide(target.searchParams.get('guide'), target.hash)
   } else if (href.endsWith('.md') || href.includes('.md#')) {
     const parts = href.split('#')
     const filename = parts[0].split('/').pop().replace('.md', '')
@@ -351,7 +368,7 @@ function updateScrollState() {
 function focusSearch(event) {
   if (event.key === '/' && !['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) {
     event.preventDefault()
-    document.querySelector('.docs-search input')?.focus()
+    Array.from(document.querySelectorAll('.docs-search input')).find((input) => input.getClientRects().length)?.focus()
   }
 }
 
@@ -373,6 +390,7 @@ onMounted(async () => {
 
 onUnmounted(() => {
   disposeContent()
+  disposeSearch()
   window.removeEventListener('scroll', updateScrollState)
   window.removeEventListener('keydown', focusSearch)
   window.removeEventListener('popstate', handleHistoryChange)

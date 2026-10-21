@@ -8,7 +8,7 @@
 
 | 你的目标 | 建议先读 | 能解决的问题 |
 | --- | --- | --- |
-| 第一次启动项目 | 本页的“本地启动最短路径” | 启动 MySQL、Redis、迁移和 API 服务 |
+| 第一次启动项目 | 本页的“本地启动最短路径” | 启动 API 与管理端，并完成首次保存验收 |
 | 给普通管理员授权 | [权限配置与代码接入](?guide=permissions) | 接口、菜单、按钮、角色和用户如何串起来 |
 | 想把开关或阈值放到后台调整 | [系统参数完整指南](?guide=system-config) | 参数怎么建、代码怎么读、缓存怎么刷新 |
 | 新增一个受权限保护的业务接口 | [权限配置与代码接入](?guide=permissions) | 声明路由、同步 API、绑定菜单和前端按钮 |
@@ -55,7 +55,7 @@ go mod download
 go mod verify
 ```
 
-当前项目要求 Go 1.27 或更高版本。
+当前项目最低要求 Go 1.27.2，以后端 `go.mod` 为准。较低版本可能触发工具链自动下载，需要联网；离线环境请先安装满足要求的 Go 版本。
 
 ### 2. 启动开发依赖
 
@@ -132,7 +132,22 @@ curl http://127.0.0.1:9001/health/readiness
 - `/ping` 用于确认 HTTP 进程存活。
 - `/health/readiness` 必须返回 HTTP `200`、顶层 `ready: true`，且 `dependencies.mysql.ready: true`；已启用的 Redis、队列也必须就绪。若提示 `mysql is disabled`，检查 `mysql.enable`。仅 `/ping` 成功不能说明登录和业务接口可用。
 
-## 登录与公共调用约定
+## 启动管理端与首次验收
+
+### 6. 启动配套管理端
+
+保持后端 `service` 运行。在新终端准备 Node.js（`^22.13.0`、`^24.0.0` 或 `>=26.0.0`），从后端仓库的同级目录获取前端：
+
+```bash
+git clone https://github.com/wannanbigpig/go-admin-ui.git
+cd go-admin-ui
+corepack pnpm install --frozen-lockfile
+corepack pnpm run dev
+```
+
+前端 `packageManager` 固定为 pnpm 12.4.1。打开 `http://127.0.0.1:3000`；默认 `.env.development` 通过同源代理连接 `http://127.0.0.1:9001`，`VITE_ENABLE_MOCK=false`。后端地址不同请修改 `VITE_PROXY_TARGET`，不要用 Mock 成功替代真实联调。
+
+### 7. 登录并完成首次业务验收
 
 初始化环境默认提供超级管理员：
 
@@ -142,6 +157,17 @@ curl http://127.0.0.1:9001/health/readiness
 ```
 
 它只适合本地初始化。第一次登录后应立即修改密码，生产环境不得继续使用默认凭证。
+
+进入头像菜单的“个人中心”，在个人资料页编辑昵称并提交，然后刷新页面。昵称仍为保存值、对应业务请求返回 `code=0`，才说明前端、登录态与后端业务读写已连通。
+
+| 现象 | 排查路径 |
+| --- | --- |
+| 验证码不显示、代理连接失败 | 确认 `service` 运行、9001 端口可达，核对 `VITE_PROXY_TARGET`。 |
+| 登录或业务请求返回 500/503 | 检查 `/health/readiness`、MySQL 及已启用的 Redis/队列依赖。 |
+| 登录后请求返回 401 | 查看具体 `code/msg`，核对会话、Cookie 与各进程 JWT 密钥是否一致。 |
+| 普通用户菜单缺失或业务请求返回 403 | 确认 `api-route` 已同步，再核对菜单/API 绑定及角色授权；不要关闭鉴权来绕过。 |
+
+## 登录与公共调用约定
 
 普通登录态和权限接口通过请求头携带 Access Token：
 

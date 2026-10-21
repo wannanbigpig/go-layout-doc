@@ -7,16 +7,16 @@
   "ref": "v0.10.3",
   "repository": "https://github.com/wannanbigpig/gin-layout",
   "frontend": {
-    "version": "0.10.1",
-    "tag": "v0.10.1",
-    "commit": "0fbebfd3bc0abe79d526a697cca016337fb92f02",
+    "version": "0.10.2",
+    "tag": "v0.10.2",
+    "commit": "9ebaac5d153836eee1e523098564d240648dff41",
     "dirty": false,
     "state": "tagged",
-    "ref": "v0.10.1",
+    "ref": "v0.10.2",
     "repository": "https://github.com/wannanbigpig/go-admin-ui",
     "hashes": {
-      "package": "e34645e20b31cec4369aa6fed06b5058ad2a89c680d719a70c119a1275419478",
-      "release": "280d0ef019c0045418b7a5ab04707ec5d067b16c46c4a451375dd0af62e5ca00"
+      "package": "948ff76e71a3e10d2d56c69a59388accbc35620212aca083e5137236e47a16a6",
+      "release": "ff2258ec6922d689b3fa50ab3e840aedaf8e6475641431eed9b2210d168f8d49"
     }
   },
   "compatibility": {

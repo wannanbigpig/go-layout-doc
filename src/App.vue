@@ -65,7 +65,7 @@
             </div>
             <div class="hero-meta">
               <span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v16M2 10h16" /></svg>MIT License</span>
-              <span>Go 1.27+</span><span>{{ apiCatalog.length }} 个接口</span>
+              <span>Go 1.27.2+</span><span>{{ apiCatalog.length }} 个接口</span>
             </div>
           </div>
           <div class="hero-preview" data-reveal="right">
@@ -227,7 +227,7 @@
       <section id="quickstart" class="section quickstart-section">
         <div class="container quickstart-layout">
           <div class="quickstart-intro" data-reveal="left"><span class="eyebrow eyebrow-dark">GET IT RUNNING</span><h2>现在，启动你的<br />第一个后台服务。</h2><p>按当前仓库要求准备 Go、MySQL 与 Redis。每一步都给出可直接执行的命令和成功标志。</p>
-            <div class="requirements"><span>Go <b>≥ 1.27</b></span><span>MySQL <b>≥ 8.0</b></span><span>Redis <b>≥ 6.2</b> <small>可选</small></span></div>
+            <div class="requirements"><span>Go <b>≥ 1.27.2</b></span><span>MySQL <b>≥ 8.0</b></span><span>Redis <b>≥ 6.2</b> <small>可选</small></span></div>
           </div>
           <div class="setup-panel" data-reveal="right">
             <div class="setup-tabs" role="tablist" aria-label="快速开始步骤">
@@ -359,7 +359,7 @@ function handleThemeToggle() {
 
 const currentYear = new Date().getFullYear()
 const mobileMenuOpen = ref(false)
-const githubStars = ref(158)
+const githubStars = ref(null)
 const siteShell = ref(null)
 const showcaseImage = ref(null)
 const previewImageElements = ref([])
@@ -447,7 +447,7 @@ const previewSlides = [
 const previewSlideMap = new Map(previewSlides.map((slide) => [slide.id, slide]))
 
 const setupStages = [
-  { id: 'clone', label: '获取代码', title: '克隆仓库并安装依赖', description: '先确认本地 Go 版本满足 go.mod，再下载项目依赖。', notes: ['推荐使用 Go 1.27 或更高版本', '命令应在项目根目录执行'], code: `git clone https://github.com/wannanbigpig/gin-layout.git
+  { id: 'clone', label: '获取代码', title: '克隆仓库并安装依赖', description: '先确认本地 Go 版本满足 go.mod，再下载项目依赖。', notes: ['最低 Go 1.27.2；低版本自动下载工具链需要联网，离线环境请预先安装', '命令应在项目根目录执行'], code: `git clone https://github.com/wannanbigpig/gin-layout.git
 cd gin-layout
 go mod download
 go mod verify` },
@@ -471,7 +471,18 @@ go run main.go -c ./config.yaml command api-route -y` },
 GO_ENV=development go run main.go -c ./config.yaml worker
 
 curl http://127.0.0.1:9001/ping
-curl http://127.0.0.1:9001/health/readiness` }
+curl http://127.0.0.1:9001/health/readiness` },
+  { id: 'admin', label: '启动管理端', title: '连接本地后端并打开管理端', description: '保持 service 运行，在新终端安装配套管理端。默认开发配置通过同源代理连接本机 9001 端口，不启用 Mock。', notes: ['Node.js ^22.13.0、^24.0.0 或 ≥26.0.0；使用 packageManager 固定的 pnpm 12.4.1', '打开 http://127.0.0.1:3000；后端地址变化时修改 .env.development 的 VITE_PROXY_TARGET'], code: `# 在 gin-layout 的同级目录执行
+git clone https://github.com/wannanbigpig/go-admin-ui.git
+cd go-admin-ui
+corepack pnpm install --frozen-lockfile
+corepack pnpm run dev` },
+  { id: 'acceptance', label: '登录验收', title: '完成一次保存与刷新回读', description: '使用本地初始化账号登录，进入个人资料修改昵称并保存，刷新后确认修改仍在。完成这一步才说明页面、登录态和业务接口连通。', notes: ['本地初始化账号 super_admin / 123456；首次登录后立即修改密码', '验证码不显示或接口失败时，按文档排查代理、依赖就绪和权限同步'], code: `# 浏览器访问
+http://127.0.0.1:3000
+
+# 登录 → 个人中心 → 编辑资料 → 提交
+# 刷新页面，确认昵称与保存值一致
+# 浏览器 Network：业务请求返回 code=0` }
 ]
 
 const tutorials = [
