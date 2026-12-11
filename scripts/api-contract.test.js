@@ -30,7 +30,7 @@ function fixture(t) {
     write(frontendRoot, 'docs/release.json', '{"compatibleBackend":{"min":"0.10.0","maxExclusive":"0.11.0"}}')
     for (const base of [backendRoot, frontendRoot]) { git(base, 'add', '.'); git(base, 'commit', '-qm', 'source') }
     const sync = (options = {}) => {
-        write(backendRoot, 'docs/api-documentation.json', JSON.stringify({ schemaVersion: 1, backendVersion: '0.10.0', compatibleFrontend: JSON.parse(fs.readFileSync(path.join(backendRoot, 'docs/release.json'))).compatibleFrontend, ...live, openapi: yaml, errorCodes: { groups: [] }, upgradeGuide: '# Backend upgrade guide\n' }))
+        write(backendRoot, 'docs/api-documentation.json', JSON.stringify({ schemaVersion: 1, backendVersion: '0.10.0', compatibleFrontend: JSON.parse(fs.readFileSync(path.join(backendRoot, 'docs/release.json'))).compatibleFrontend, ...live, openapi: yaml, errorCodes: { groups: [] }, upgradeGuide: fs.readFileSync(path.join(backendRoot, 'docs/upgrades/0.10.0.md'), 'utf8') }))
         return synchronize({ root, backendRoot, frontendRoot, ...live, ...options })
     }
     return { root, backendRoot, frontendRoot, write, sync }
@@ -105,7 +105,7 @@ test('both compatibility directions are required, including exclusive upper boun
 
 test('download drift, imported catalog drift and actual source drift fail verification', (t) => {
     const { root, backendRoot, frontendRoot, write, sync } = fixture(t)
-    for (const name of ['documentation.json', 'openapi.yaml', 'catalog.json', 'error-codes.json', 'upgrade-guide.md']) {
+    for (const name of ['documentation.json', 'openapi.yaml', 'catalog.json', 'error-codes.json', 'upgrade-guide.md', 'upgrade-resources.json']) {
         sync()
         fs.appendFileSync(path.join(root, 'public/api-current', name), '\n')
         assert.throws(() => checkContract(root, live), /hash differs/)
@@ -134,8 +134,23 @@ test('snapshot-only verification rejects business fields that differ between the
     const bytes = JSON.stringify(document, null, 2) + '\n'
     for (const name of ['src/data/api-documentation.json', 'public/api-current/documentation.json']) write(root, name, bytes)
     source.hashes.documentation = sha256(bytes)
+    const { snapshot: _, ...manifest } = source
+    source.snapshot = sha256(JSON.stringify(manifest, null, 2) + '\n')
     for (const name of ['src/data/api-source.json', 'public/api-current/source.json']) write(root, name, JSON.stringify(source, null, 2) + '\n')
     assert.throws(() => checkContract(root, live), /Bundled API documentation differs/)
+})
+
+test('candidate upgrade resources are validated and change the snapshot identity', (t) => {
+    const { root, backendRoot, write, sync } = fixture(t)
+    write(backendRoot, 'docs/upgrades/0.10.0.md', '# Upgrade\n\n[Migration](../MIGRATE_COMMANDS.md#failure)\n')
+    write(backendRoot, 'docs/MIGRATE_COMMANDS.md', '# Migration\n\n## Failure\n')
+    const source = sync()
+    assert.deepEqual(source.upgradeResources, ['MIGRATE_COMMANDS.md'])
+    assert.ok(/^[a-f0-9]{64}$/.test(source.snapshot))
+    assert.doesNotThrow(() => checkContract(root, live, { backendRoot }))
+    write(backendRoot, 'docs/MIGRATE_COMMANDS.md', '# Migration\n\n## Updated failure\n')
+    assert.throws(() => checkContract(root, live, { backendRoot }), /Backend source differs/)
+    assert.notEqual(sync().snapshot, source.snapshot)
 })
 
 test('an explicitly missing source root fails instead of falling back to bundled documents', (t) => {

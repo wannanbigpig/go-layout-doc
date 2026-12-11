@@ -65,7 +65,7 @@
             </div>
             <div class="hero-meta">
               <span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v16M2 10h16" /></svg>MIT License</span>
-              <span>Go 1.27.2+</span><span>{{ apiCatalog.length }} 个接口</span>
+              <span>Go 1.27.2+</span><span>{{ endpointCount }} 个接口</span>
             </div>
           </div>
           <div class="hero-preview" data-reveal="right">
@@ -230,8 +230,8 @@
             <div class="requirements"><span>Go <b>≥ 1.27.2</b></span><span>MySQL <b>≥ 8.0</b></span><span>Redis <b>≥ 6.2</b> <small>可选</small></span></div>
           </div>
           <div class="setup-panel" data-reveal="right">
-            <div class="setup-tabs" role="tablist" aria-label="快速开始步骤">
-              <button v-for="(stage, index) in setupStages" :key="stage.id" :class="{ active: activeSetup === index }" type="button" role="tab" :aria-selected="activeSetup === index" @click="activeSetup = index"><span>0{{ index + 1 }}</span>{{ stage.label }}</button>
+            <div class="setup-tabs" role="group" aria-label="快速开始步骤">
+              <button v-for="(stage, index) in setupStages" :key="stage.id" :class="{ active: activeSetup === index }" type="button" :aria-pressed="activeSetup === index" @click="activeSetup = index"><span>0{{ index + 1 }}</span>{{ stage.label }}</button>
             </div>
             <Transition name="panel-fade" mode="out-in">
               <div :key="currentSetup.id" class="setup-body">
@@ -257,8 +257,8 @@
             </div>
           </div>
           <div class="tutorial-workbench" data-reveal>
-            <div class="tutorial-nav" role="tablist" aria-label="教程章节">
-              <button v-for="(item, index) in tutorials" :key="item.id" :class="{ active: activeTutorial === index }" type="button" role="tab" :aria-selected="activeTutorial === index" @click="activeTutorial = index"><span>0{{ index + 1 }}</span><div><b>{{ item.title }}</b><small>{{ item.subtitle }}</small></div><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 9h11M10 5l4 4-4 4" /></svg></button>
+            <div class="tutorial-nav" role="group" aria-label="教程章节">
+              <button v-for="(item, index) in tutorials" :key="item.id" :class="{ active: activeTutorial === index }" type="button" :aria-pressed="activeTutorial === index" @click="activeTutorial = index"><span>0{{ index + 1 }}</span><div><b>{{ item.title }}</b><small>{{ item.subtitle }}</small></div><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 9h11M10 5l4 4-4 4" /></svg></button>
             </div>
             <Transition name="panel-fade" mode="out-in">
               <article :key="currentTutorial.id" class="tutorial-content">
@@ -281,8 +281,8 @@
               <p>按业务分组、HTTP 方法或关键词筛选，快速确认路径、认证方式与请求示例。</p>
             </div>
             <div class="heading-stat-badge">
-              <strong>{{ apiCatalog.length }}</strong>
-              <span>个当前接口<br />{{ apiGroups.length - 1 }} 个业务分组</span>
+              <strong>{{ endpointCount }}</strong>
+              <span>个当前接口<br />{{ groupCount }} 个业务分组</span>
             </div>
           </div>
         <section class="api-conventions" aria-labelledby="api-conventions-title" data-reveal>
@@ -326,11 +326,11 @@
               <div>
                 <span class="portal-eyebrow">STANDALONE WORKBENCH</span>
                 <h3>前往独立 API 目录工作台</h3>
-                <p>涵盖 {{ apiCatalog.length }} 个路由端点、{{ apiGroups.length - 1 }} 个业务分组、接口检索、参数表格与 cURL 代码生成。</p>
+                <p>涵盖 {{ endpointCount }} 个路由端点、{{ groupCount }} 个业务分组、接口检索、参数表格与 cURL 代码生成。</p>
               </div>
               <div class="portal-banner-actions">
                 <a class="button button-primary button-large" href="/api/">
-                  <span>打开完整 API 目录 ({{ apiCatalog.length }} 个端点)</span>
+                  <span>打开完整 API 目录 ({{ endpointCount }} 个端点)</span>
                   <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 9h11M10 5l4 4-4 4" /></svg>
                 </a>
               </div>
@@ -342,20 +342,18 @@
       <section class="closing-section"><div class="container closing-content" data-reveal><div><span class="eyebrow">OPEN SOURCE · MIT</span><h2>从可靠的基础开始，<br />专注构建你的业务。</h2><p>后端 Gin Layout 与前端 X-L-Admin 配套使用，也可以按自己的技术选型独立接入。</p></div><div class="closing-actions"><a class="button button-white" href="/docs/">阅读文档</a><a class="button button-outline" href="/api/">API 目录</a><a class="button button-outline" href="https://github.com/wannanbigpig/gin-layout" target="_blank" rel="noreferrer">GitHub 仓库</a></div></div></section>
     </main>
 
-    <footer class="site-footer"><div class="container footer-layout"><div><a class="brand footer-brand" href="#top"><img class="brand-mark" :src="theme === 'dark' ? '/gin-layout-mark-dark.svg' : '/gin-layout-mark.svg'" alt="Gin Layout Logo" /><span>Gin Layout</span></a><p>面向真实后台业务的 Go 工程骨架。</p></div><div class="footer-links"><a href="/docs/">文档</a><a href="/api/">API 目录</a><a href="#preview">产品预览</a><a href="#quickstart">快速开始</a><a href="https://github.com/wannanbigpig/gin-layout" target="_blank" rel="noreferrer">后端仓库</a><a href="https://github.com/wannanbigpig/go-admin-ui" target="_blank" rel="noreferrer">前端仓库</a></div><small>© {{ currentYear }} Gin Layout · MIT License</small></div></footer>
+    <footer class="site-footer"><div class="container footer-layout"><div><a class="brand footer-brand" href="#top"><img class="brand-mark" :src="theme === 'dark' ? '/gin-layout-mark-dark.svg' : '/gin-layout-mark.svg'" alt="Gin Layout Logo" /><span>Gin Layout</span></a><p>面向真实后台业务的 Go 工程骨架。</p></div><div class="footer-links"><a href="/docs/">文档</a><a href="/api/">API 目录</a><a href="#preview">产品预览</a><a href="#quickstart">快速开始</a><a href="https://github.com/wannanbigpig/gin-layout" target="_blank" rel="noreferrer">后端仓库</a><a href="https://github.com/wannanbigpig/go-admin-ui" target="_blank" rel="noreferrer">前端仓库</a></div><small data-allow-mismatch="text">© {{ currentYear }} Gin Layout · MIT License</small></div></footer>
   </div>
 </template>
 
 <script setup>
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
-import { apiCatalog, apiGroups } from './data/api-catalog'
-import { getPreferredTheme, initTheme, toggleTheme } from './theme.js'
+import { useSiteTheme } from './theme.js'
 
-const theme = ref(typeof window !== 'undefined' ? getPreferredTheme() : 'light')
+const endpointCount = __API_ENDPOINT_COUNT__
+const groupCount = __API_GROUP_COUNT__
 
-function handleThemeToggle() {
-  theme.value = toggleTheme()
-}
+const { theme, handleThemeToggle } = useSiteTheme()
 
 const currentYear = new Date().getFullYear()
 const mobileMenuOpen = ref(false)
@@ -472,11 +470,23 @@ GO_ENV=development go run main.go -c ./config.yaml worker
 
 curl http://127.0.0.1:9001/ping
 curl http://127.0.0.1:9001/health/readiness` },
-  { id: 'admin', label: '启动管理端', title: '连接本地后端并打开管理端', description: '保持 service 运行，在新终端安装配套管理端。默认开发配置通过同源代理连接本机 9001 端口，不启用 Mock。', notes: ['Node.js ^22.13.0、^24.0.0 或 ≥26.0.0；使用 packageManager 固定的 pnpm 12.4.1', '打开 http://127.0.0.1:3000；后端地址变化时修改 .env.development 的 VITE_PROXY_TARGET'], code: `# 在 gin-layout 的同级目录执行
+  {
+    id: 'admin',
+    label: '启动管理端',
+    title: '连接本地后端并打开管理端',
+    description: '保持 service 运行，在新终端安装配套管理端。默认开发配置通过同源代理连接本机 9001 端口，不启用 Mock。',
+    notes: [
+      'Node.js ^22.22.2、^24.15.0 或 ≥26.0.0；使用 packageManager 固定的 pnpm 12.4.1',
+      '打开 http://127.0.0.1:3000；后端地址变化时修改 .env.development 的 VITE_PROXY_TARGET'
+    ],
+    code: `# 在 gin-layout 的同级目录执行
 git clone https://github.com/wannanbigpig/go-admin-ui.git
 cd go-admin-ui
+# Node.js 25 起不附带 Corepack，首次使用时安装
+command -v corepack >/dev/null || npm install -g corepack
 corepack pnpm install --frozen-lockfile
-corepack pnpm run dev` },
+corepack pnpm run dev`
+  },
   { id: 'acceptance', label: '登录验收', title: '完成一次保存与刷新回读', description: '使用本地初始化账号登录，进入个人资料修改昵称并保存，刷新后确认修改仍在。完成这一步才说明页面、登录态和业务接口连通。', notes: ['本地初始化账号 super_admin / 123456；首次登录后立即修改密码', '验证码不显示或接口失败时，按文档排查代理、依赖就绪和权限同步'], code: `# 浏览器访问
 http://127.0.0.1:3000
 
@@ -497,11 +507,12 @@ const tutorials = [
   }
 }` },
   { id: 'auth', title: '理解认证权限', subtitle: '五类安全策略', duration: '约 6 分钟', heading: '先区分“已登录”和“有权访问”', summary: 'Access Token 只确认身份；AccessTokenPermission 还会进入 Casbin 判定。Refresh Cookie 与 WebSocket ticket 则有各自凭证边界。', points: [{ title: '公开接口', text: '登录、验证码与公开文件不要求会话。' }, { title: '登录接口', text: '个人资料、个人工作台只要求有效登录。' }, { title: '权限接口', text: '后台管理写操作需要接口权限。' }], file: 'internal/routers/catalog.go', code: `const (
-  SecurityPublic SecurityPolicy = iota
-  SecurityAccessToken
-  SecurityAccessTokenPermission
+  SecurityInherit SecurityPolicy = iota
+  SecurityPublic
   SecurityRefreshCookie
   SecurityWebSocketTicket
+  SecurityAccessToken
+  SecurityAccessTokenPermission
 )` },
   { id: 'task', title: '接入异步任务', subtitle: 'worker 与 cron', duration: '约 10 分钟', heading: '把耗时工作交给独立进程', summary: 'service 负责 API，worker 消费 Asynq，cron 只负责按时间触发。一个周期任务只保留一个调度入口。', points: [{ title: '定义任务', text: '声明 payload、队列和处理器。' }, { title: '配置队列', text: '确保 queue.queues 包含目标队列。' }, { title: '同步定义', text: '内置任务更新后执行 sync-definitions。' }], file: 'terminal', code: `# 启动消费进程
 GO_ENV=development go run main.go -c ./config.yaml worker
@@ -663,7 +674,6 @@ function resetPointerMotion() {
 }
 
 onMounted(() => {
-  theme.value = initTheme()
   loadGithubStars()
   initMotion()
 })

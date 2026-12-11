@@ -1,13 +1,1697 @@
 {
   "apiCatalog": [
     {
-      "group": "基础探针",
+      "group": "工单中心",
       "method": "GET",
-      "path": "/ping",
-      "title": "ping",
-      "description": "确认 HTTP 进程已经启动",
-      "auth": "公开",
-      "parameters": [],
+      "path": "/admin/v1/work-order/list",
+      "title": "个人工单列表",
+      "description": "按本人负责的申请、待处理或已办视图查询工单",
+      "auth": "接口权限",
+      "parameters": [
+        {
+          "name": "page",
+          "location": "Query",
+          "type": "integer",
+          "required": false,
+          "description": "页码，从 1 开始",
+          "example": 1
+        },
+        {
+          "name": "per_page",
+          "location": "Query",
+          "type": "integer",
+          "required": false,
+          "description": "每页条数，最大 200",
+          "example": 10
+        },
+        {
+          "name": "keyword",
+          "location": "Query",
+          "type": "string",
+          "required": false,
+          "description": "搜索申请标题",
+          "example": "差旅"
+        },
+        {
+          "name": "status",
+          "location": "Query",
+          "type": "integer",
+          "required": false,
+          "description": "1=流转中，2=退回补充，3=通过，4=驳回",
+          "example": 1
+        },
+        {
+          "name": "scope",
+          "location": "Query",
+          "type": "string",
+          "required": false,
+          "description": "mine=我负责的申请，含接手的工单；pending=待我处理；handled=我已处理",
+          "example": "pending"
+        }
+      ],
+      "responseExample": {
+        "code": 0,
+        "msg": "OK",
+        "data": {
+          "total": 1,
+          "per_page": 10,
+          "current_page": 1,
+          "last_page": 1,
+          "data": [
+            {
+              "id": 31,
+              "template_id": 2,
+              "template_name": "费用报销",
+              "dept_id": 3,
+              "dept_name": "销售部",
+              "applicant_id": 12,
+              "applicant_name": "林安",
+              "responsible_id": 12,
+              "responsible_name": "林安",
+              "title": "差旅报销",
+              "round": 1,
+              "step_no": 1,
+              "step_name": "财务审核",
+              "handling_dept_id": 6,
+              "handling_dept_name": "财务部",
+              "assignee_id": 0,
+              "assignee_name": "",
+              "status": 1,
+              "blocked": false,
+              "can_view": true,
+              "version": 1,
+              "allowed_actions": [
+                "claim"
+              ],
+              "updated_at": "2026-12-02 09:00:00"
+            }
+          ]
+        },
+        "cost": "2.31ms",
+        "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
+      },
+      "source": "form"
+    },
+    {
+      "group": "工单中心",
+      "method": "GET",
+      "path": "/admin/v1/work-order/department-list",
+      "title": "部门工单队列",
+      "description": "按受理部门和当前管理授权查询队列",
+      "auth": "接口权限",
+      "parameters": [
+        {
+          "name": "page",
+          "location": "Query",
+          "type": "integer",
+          "required": false,
+          "description": "页码，从 1 开始",
+          "example": 1
+        },
+        {
+          "name": "per_page",
+          "location": "Query",
+          "type": "integer",
+          "required": false,
+          "description": "每页条数，最大 200",
+          "example": 10
+        },
+        {
+          "name": "keyword",
+          "location": "Query",
+          "type": "string",
+          "required": false,
+          "description": "搜索申请标题",
+          "example": "差旅"
+        },
+        {
+          "name": "status",
+          "location": "Query",
+          "type": "integer",
+          "required": false,
+          "description": "1=流转中，2=退回补充，3=通过，4=驳回",
+          "example": 1
+        }
+      ],
+      "responseExample": {
+        "code": 0,
+        "msg": "OK",
+        "data": {
+          "total": 1,
+          "per_page": 10,
+          "current_page": 1,
+          "last_page": 1,
+          "data": [
+            {
+              "id": 31,
+              "template_id": 2,
+              "template_name": "费用报销",
+              "dept_id": 3,
+              "dept_name": "销售部",
+              "applicant_id": 12,
+              "applicant_name": "林安",
+              "responsible_id": 12,
+              "responsible_name": "林安",
+              "title": "差旅报销",
+              "round": 1,
+              "step_no": 1,
+              "step_name": "财务审核",
+              "handling_dept_id": 6,
+              "handling_dept_name": "财务部",
+              "assignee_id": 0,
+              "assignee_name": "",
+              "status": 1,
+              "blocked": false,
+              "can_view": true,
+              "version": 1,
+              "allowed_actions": [
+                "claim"
+              ],
+              "updated_at": "2026-12-02 09:00:00"
+            }
+          ]
+        },
+        "cost": "2.31ms",
+        "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
+      },
+      "source": "form"
+    },
+    {
+      "group": "工单中心",
+      "method": "GET",
+      "path": "/admin/v1/work-order/detail",
+      "title": "工单详情",
+      "description": "校验当前访问关系后返回工单、审批记录和可执行操作",
+      "auth": "接口权限",
+      "parameters": [
+        {
+          "name": "id",
+          "location": "Query",
+          "type": "integer",
+          "required": true,
+          "description": "资源 ID",
+          "example": 1
+        }
+      ],
+      "responseExample": {
+        "code": 0,
+        "msg": "OK",
+        "data": {
+          "id": 31,
+          "template_id": 2,
+          "template_name": "费用报销",
+          "dept_id": 3,
+          "dept_name": "销售部",
+          "applicant_id": 12,
+          "applicant_name": "林安",
+          "responsible_id": 12,
+          "responsible_name": "林安",
+          "title": "差旅报销",
+          "round": 1,
+          "step_no": 1,
+          "step_name": "财务审核",
+          "handling_dept_id": 6,
+          "handling_dept_name": "财务部",
+          "assignee_id": 0,
+          "assignee_name": "",
+          "status": 1,
+          "blocked": false,
+          "can_view": true,
+          "version": 1,
+          "allowed_actions": [
+            "claim"
+          ],
+          "updated_at": "2026-12-02 09:00:00",
+          "fields": [
+            {
+              "key": "amount",
+              "label": "报销金额",
+              "type": "money",
+              "required": true
+            }
+          ],
+          "form_data": {
+            "amount": 128.5
+          },
+          "attachments": [
+            {
+              "uuid": "a73d42cfe53b4d19b8d65470a1c5ad89",
+              "name": "封面.png",
+              "mime_type": "image/png",
+              "size": 245760
+            }
+          ],
+          "history": [
+            {
+              "id": 79,
+              "round": 1,
+              "action": "submit",
+              "actor_id": 12,
+              "actor_name": "林安",
+              "title": "差旅报销",
+              "form_data": {
+                "amount": 128.5
+              },
+              "attachments": [
+                {
+                  "uuid": "a73d42cfe53b4d19b8d65470a1c5ad89",
+                  "name": "封面.png",
+                  "mime_type": "image/png",
+                  "size": 245760
+                }
+              ],
+              "created_at": "2026-12-02 09:00:00"
+            }
+          ]
+        },
+        "cost": "2.31ms",
+        "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
+      },
+      "source": "form"
+    },
+    {
+      "group": "工单中心",
+      "method": "GET",
+      "path": "/admin/v1/work-order/options",
+      "title": "工单发起选项",
+      "description": "列出适用的已启用流程与本人所属部门",
+      "auth": "接口权限",
+      "parameters": [
+        {
+          "name": "template_id",
+          "location": "Query",
+          "type": "integer",
+          "required": false,
+          "description": "流程模板 ID，与 dept_id 一起传入时预检申请资格和办理链",
+          "example": 2
+        },
+        {
+          "name": "dept_id",
+          "location": "Query",
+          "type": "integer",
+          "required": false,
+          "description": "申请部门 ID，必须与 template_id 同时传入；均省略时返回 departments 和 templates",
+          "example": 3
+        }
+      ],
+      "responseExample": {
+        "code": 0,
+        "msg": "OK",
+        "data": {
+          "ready": true
+        },
+        "cost": "2.31ms",
+        "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
+      },
+      "source": "form"
+    },
+    {
+      "group": "工单中心",
+      "method": "GET",
+      "path": "/admin/v1/work-order/candidates",
+      "title": "工单指派候选人",
+      "description": "按工单当前节点及办理权限查询可指派人员",
+      "auth": "接口权限",
+      "parameters": [
+        {
+          "name": "id",
+          "location": "Query",
+          "type": "integer",
+          "required": true,
+          "description": "资源 ID",
+          "example": 1
+        }
+      ],
+      "responseExample": {
+        "code": 0,
+        "msg": "OK",
+        "data": {
+          "users": [
+            {
+              "id": 18,
+              "name": "陈悦"
+            }
+          ]
+        },
+        "cost": "2.31ms",
+        "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
+      },
+      "source": "form"
+    },
+    {
+      "group": "工单中心",
+      "method": "GET",
+      "path": "/admin/v1/work-order/transfer-options",
+      "title": "工单移交候选人",
+      "description": "按发起部门和剩余审批路径查询可接手申请侧工作的人员",
+      "auth": "接口权限",
+      "parameters": [
+        {
+          "name": "id",
+          "location": "Query",
+          "type": "integer",
+          "required": true,
+          "description": "资源 ID",
+          "example": 1
+        }
+      ],
+      "responseExample": {
+        "code": 0,
+        "msg": "OK",
+        "data": {
+          "users": [
+            {
+              "id": 16,
+              "name": "王嘉"
+            }
+          ]
+        },
+        "cost": "2.31ms",
+        "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
+      },
+      "source": "form"
+    },
+    {
+      "group": "工单中心",
+      "method": "GET",
+      "path": "/admin/v1/work-order/attachment",
+      "title": "工单私有附件",
+      "description": "重新核对工单访问权并读取申请轮次关联的附件",
+      "auth": "接口权限",
+      "parameters": [
+        {
+          "name": "id",
+          "location": "Query",
+          "type": "integer",
+          "required": true,
+          "description": "资源 ID",
+          "example": 1
+        },
+        {
+          "name": "uuid",
+          "location": "Query",
+          "type": "string",
+          "required": true,
+          "description": "该工单提交记录引用的附件 UUID",
+          "example": "a73d42cfe53b4d19b8d65470a1c5ad89"
+        }
+      ],
+      "responseExample": "Binary file stream",
+      "source": "form"
+    },
+    {
+      "group": "工单中心",
+      "method": "POST",
+      "path": "/admin/v1/work-order/upload",
+      "title": "上传工单附件",
+      "description": "私有上传工单申请凭证，提交后绑定本轮申请",
+      "auth": "接口权限",
+      "parameters": [
+        {
+          "name": "file",
+          "location": "Body",
+          "type": "file",
+          "required": true,
+          "description": "私有附件",
+          "example": "@receipt.pdf"
+        }
+      ],
+      "requestBody": {
+        "file": "@receipt.pdf"
+      },
+      "responseExample": {
+        "code": 0,
+        "msg": "OK",
+        "data": {
+          "uuid": "a73d42cfe53b4d19b8d65470a1c5ad89",
+          "name": "发票.pdf",
+          "mime_type": "application/pdf",
+          "size": 245760
+        },
+        "cost": "2.31ms",
+        "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
+      },
+      "contentType": "multipart/form-data",
+      "source": "form"
+    },
+    {
+      "group": "工单中心",
+      "method": "POST",
+      "path": "/admin/v1/work-order/submit",
+      "title": "发起工单",
+      "description": "以本人所属部门发起申请并固定启用的流程版本",
+      "auth": "接口权限",
+      "parameters": [
+        {
+          "name": "template_id",
+          "location": "Body",
+          "type": "integer",
+          "required": true,
+          "description": "已经启用的流程模板",
+          "example": 2
+        },
+        {
+          "name": "dept_id",
+          "location": "Body",
+          "type": "integer",
+          "required": true,
+          "description": "申请人当前所属部门",
+          "example": 3
+        },
+        {
+          "name": "title",
+          "location": "Body",
+          "type": "string",
+          "required": true,
+          "description": "申请标题，最多 200 字",
+          "example": "差旅报销"
+        },
+        {
+          "name": "form_data",
+          "location": "Body",
+          "type": "object",
+          "required": false,
+          "description": "当前轮次的完整表单，键、类型和必填项由该流程版本定义",
+          "example": {
+            "amount": 128.5
+          }
+        },
+        {
+          "name": "attachment_uuids",
+          "location": "Body",
+          "type": "string[]",
+          "required": false,
+          "description": "本轮申请附件的完整 UUID 列表，最多 50 个",
+          "example": [
+            "a73d42cfe53b4d19b8d65470a1c5ad89"
+          ]
+        }
+      ],
+      "requestBody": {
+        "template_id": 2,
+        "dept_id": 3,
+        "title": "差旅报销",
+        "form_data": {
+          "amount": 128.5
+        },
+        "attachment_uuids": [
+          "a73d42cfe53b4d19b8d65470a1c5ad89"
+        ]
+      },
+      "responseExample": {
+        "code": 0,
+        "msg": "OK",
+        "data": {
+          "id": 31,
+          "version": 1
+        },
+        "cost": "2.31ms",
+        "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
+      },
+      "source": "form"
+    },
+    {
+      "group": "工单中心",
+      "method": "POST",
+      "path": "/admin/v1/work-order/resubmit",
+      "title": "补充后重提工单",
+      "description": "由当前申请侧责任人补充资料后开始新一轮审批",
+      "auth": "接口权限",
+      "parameters": [
+        {
+          "name": "id",
+          "location": "Body",
+          "type": "integer",
+          "required": true,
+          "description": "工单 ID",
+          "example": 31
+        },
+        {
+          "name": "version",
+          "location": "Body",
+          "type": "integer",
+          "required": true,
+          "description": "最近一次读取的版本号，版本冲突需刷新",
+          "example": 3
+        },
+        {
+          "name": "title",
+          "location": "Body",
+          "type": "string",
+          "required": true,
+          "description": "申请标题，最多 200 字",
+          "example": "差旅报销"
+        },
+        {
+          "name": "form_data",
+          "location": "Body",
+          "type": "object",
+          "required": false,
+          "description": "当前轮次的完整表单，键、类型和必填项由该流程版本定义",
+          "example": {
+            "amount": 128.5
+          }
+        },
+        {
+          "name": "attachment_uuids",
+          "location": "Body",
+          "type": "string[]",
+          "required": false,
+          "description": "本轮申请附件的完整 UUID 列表，最多 50 个",
+          "example": [
+            "a73d42cfe53b4d19b8d65470a1c5ad89"
+          ]
+        }
+      ],
+      "requestBody": {
+        "id": 31,
+        "version": 3,
+        "title": "差旅报销",
+        "form_data": {
+          "amount": 128.5
+        },
+        "attachment_uuids": [
+          "a73d42cfe53b4d19b8d65470a1c5ad89"
+        ]
+      },
+      "responseExample": {
+        "code": 0,
+        "msg": "OK",
+        "data": {
+          "id": 31,
+          "version": 4
+        },
+        "cost": "2.31ms",
+        "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
+      },
+      "source": "form"
+    },
+    {
+      "group": "工单中心",
+      "method": "POST",
+      "path": "/admin/v1/work-order/claim",
+      "title": "认领工单",
+      "description": "在当前受理部门认领尚无有效经办人的节点",
+      "auth": "接口权限",
+      "parameters": [
+        {
+          "name": "id",
+          "location": "Body",
+          "type": "integer",
+          "required": true,
+          "description": "工单 ID",
+          "example": 31
+        },
+        {
+          "name": "version",
+          "location": "Body",
+          "type": "integer",
+          "required": true,
+          "description": "最近一次读取的版本号，版本冲突需刷新",
+          "example": 3
+        }
+      ],
+      "requestBody": {
+        "id": 31,
+        "version": 3
+      },
+      "responseExample": {
+        "code": 0,
+        "msg": "OK",
+        "data": {
+          "id": 31,
+          "version": 4
+        },
+        "cost": "2.31ms",
+        "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
+      },
+      "source": "form"
+    },
+    {
+      "group": "工单中心",
+      "method": "POST",
+      "path": "/admin/v1/work-order/assign",
+      "title": "指派工单",
+      "description": "在当前节点的合格候选人内指派或转派",
+      "auth": "接口权限",
+      "parameters": [
+        {
+          "name": "id",
+          "location": "Body",
+          "type": "integer",
+          "required": true,
+          "description": "工单 ID",
+          "example": 31
+        },
+        {
+          "name": "version",
+          "location": "Body",
+          "type": "integer",
+          "required": true,
+          "description": "最近一次读取的版本号，版本冲突需刷新",
+          "example": 3
+        },
+        {
+          "name": "assignee_id",
+          "location": "Body",
+          "type": "integer",
+          "required": true,
+          "description": "当前节点合格候选人 ID",
+          "example": 18
+        },
+        {
+          "name": "reason",
+          "location": "Body",
+          "type": "string",
+          "required": true,
+          "description": "处理原因，最多 1000 字",
+          "example": "请补充发票明细"
+        }
+      ],
+      "requestBody": {
+        "id": 31,
+        "version": 3,
+        "assignee_id": 18,
+        "reason": "请补充发票明细"
+      },
+      "responseExample": {
+        "code": 0,
+        "msg": "OK",
+        "data": {
+          "id": 31,
+          "version": 4
+        },
+        "cost": "2.31ms",
+        "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
+      },
+      "source": "form"
+    },
+    {
+      "group": "工单中心",
+      "method": "POST",
+      "path": "/admin/v1/work-order/transfer",
+      "title": "移交工单申请责任",
+      "description": "变更申请侧责任人，并同步退回后的补充待办",
+      "auth": "接口权限",
+      "parameters": [
+        {
+          "name": "id",
+          "location": "Body",
+          "type": "integer",
+          "required": true,
+          "description": "工单 ID",
+          "example": 31
+        },
+        {
+          "name": "version",
+          "location": "Body",
+          "type": "integer",
+          "required": true,
+          "description": "最近一次读取的版本号，版本冲突需刷新",
+          "example": 3
+        },
+        {
+          "name": "responsible_id",
+          "location": "Body",
+          "type": "integer",
+          "required": true,
+          "description": "符合发起部门和审批路径要求的接手人 ID",
+          "example": 16
+        },
+        {
+          "name": "reason",
+          "location": "Body",
+          "type": "string",
+          "required": true,
+          "description": "处理原因，最多 1000 字",
+          "example": "请补充发票明细"
+        }
+      ],
+      "requestBody": {
+        "id": 31,
+        "version": 3,
+        "responsible_id": 16,
+        "reason": "请补充发票明细"
+      },
+      "responseExample": {
+        "code": 0,
+        "msg": "OK",
+        "data": {
+          "id": 31,
+          "version": 4
+        },
+        "cost": "2.31ms",
+        "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
+      },
+      "source": "form"
+    },
+    {
+      "group": "工单中心",
+      "method": "POST",
+      "path": "/admin/v1/work-order/approve",
+      "title": "通过工单节点",
+      "description": "由当前经办人通过节点并推进下一步或办结",
+      "auth": "接口权限",
+      "parameters": [
+        {
+          "name": "id",
+          "location": "Body",
+          "type": "integer",
+          "required": true,
+          "description": "工单 ID",
+          "example": 31
+        },
+        {
+          "name": "version",
+          "location": "Body",
+          "type": "integer",
+          "required": true,
+          "description": "最近一次读取的版本号，版本冲突需刷新",
+          "example": 3
+        },
+        {
+          "name": "reason",
+          "location": "Body",
+          "type": "string",
+          "required": false,
+          "description": "处理意见",
+          "example": "凭证已核对"
+        }
+      ],
+      "requestBody": {
+        "id": 31,
+        "version": 3,
+        "reason": "凭证已核对"
+      },
+      "responseExample": {
+        "code": 0,
+        "msg": "OK",
+        "data": {
+          "id": 31,
+          "version": 4
+        },
+        "cost": "2.31ms",
+        "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
+      },
+      "source": "form"
+    },
+    {
+      "group": "工单中心",
+      "method": "POST",
+      "path": "/admin/v1/work-order/reject",
+      "title": "驳回工单",
+      "description": "由当前经办人记录原因并驳回办结",
+      "auth": "接口权限",
+      "parameters": [
+        {
+          "name": "id",
+          "location": "Body",
+          "type": "integer",
+          "required": true,
+          "description": "工单 ID",
+          "example": 31
+        },
+        {
+          "name": "version",
+          "location": "Body",
+          "type": "integer",
+          "required": true,
+          "description": "最近一次读取的版本号，版本冲突需刷新",
+          "example": 3
+        },
+        {
+          "name": "reason",
+          "location": "Body",
+          "type": "string",
+          "required": true,
+          "description": "处理原因，最多 1000 字",
+          "example": "请补充发票明细"
+        }
+      ],
+      "requestBody": {
+        "id": 31,
+        "version": 3,
+        "reason": "请补充发票明细"
+      },
+      "responseExample": {
+        "code": 0,
+        "msg": "OK",
+        "data": {
+          "id": 31,
+          "version": 4
+        },
+        "cost": "2.31ms",
+        "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
+      },
+      "source": "form"
+    },
+    {
+      "group": "工单中心",
+      "method": "POST",
+      "path": "/admin/v1/work-order/return",
+      "title": "退回工单补充",
+      "description": "由当前经办人退回给当前申请侧责任人并保留本轮记录",
+      "auth": "接口权限",
+      "parameters": [
+        {
+          "name": "id",
+          "location": "Body",
+          "type": "integer",
+          "required": true,
+          "description": "工单 ID",
+          "example": 31
+        },
+        {
+          "name": "version",
+          "location": "Body",
+          "type": "integer",
+          "required": true,
+          "description": "最近一次读取的版本号，版本冲突需刷新",
+          "example": 3
+        },
+        {
+          "name": "reason",
+          "location": "Body",
+          "type": "string",
+          "required": true,
+          "description": "处理原因，最多 1000 字",
+          "example": "请补充发票明细"
+        }
+      ],
+      "requestBody": {
+        "id": 31,
+        "version": 3,
+        "reason": "请补充发票明细"
+      },
+      "responseExample": {
+        "code": 0,
+        "msg": "OK",
+        "data": {
+          "id": 31,
+          "version": 4
+        },
+        "cost": "2.31ms",
+        "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
+      },
+      "source": "form"
+    },
+    {
+      "group": "流程管理",
+      "method": "GET",
+      "path": "/admin/v1/workflow/list",
+      "title": "审批流程列表",
+      "description": "分页查询预置或自建审批流程",
+      "auth": "接口权限",
+      "parameters": [
+        {
+          "name": "page",
+          "location": "Query",
+          "type": "integer",
+          "required": false,
+          "description": "页码，从 1 开始",
+          "example": 1
+        },
+        {
+          "name": "per_page",
+          "location": "Query",
+          "type": "integer",
+          "required": false,
+          "description": "每页条数，最大 200",
+          "example": 10
+        },
+        {
+          "name": "keyword",
+          "location": "Query",
+          "type": "string",
+          "required": false,
+          "description": "按流程编码或名称查询",
+          "example": "报销"
+        }
+      ],
+      "responseExample": {
+        "code": 0,
+        "msg": "OK",
+        "data": {
+          "total": 1,
+          "per_page": 10,
+          "current_page": 1,
+          "last_page": 1,
+          "data": [
+            {
+              "id": 2,
+              "code": "expense",
+              "name": "费用报销",
+              "enabled": true,
+              "version": 3,
+              "published_version_id": 5,
+              "draft": {
+                "department_ids": [
+                  3
+                ],
+                "fields": [
+                  {
+                    "key": "amount",
+                    "label": "报销金额",
+                    "type": "money",
+                    "required": true
+                  }
+                ],
+                "nodes": [
+                  {
+                    "name": "财务审核",
+                    "dept_mode": "fixed",
+                    "dept_id": 6,
+                    "assignee_mode": "position",
+                    "position_id": 9,
+                    "user_id": 0
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "cost": "2.31ms",
+        "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
+      },
+      "source": "form"
+    },
+    {
+      "group": "流程管理",
+      "method": "GET",
+      "path": "/admin/v1/workflow/detail",
+      "title": "审批流程详情",
+      "description": "读取配置草稿和当前发布状态",
+      "auth": "接口权限",
+      "parameters": [
+        {
+          "name": "id",
+          "location": "Query",
+          "type": "integer",
+          "required": true,
+          "description": "资源 ID",
+          "example": 1
+        }
+      ],
+      "responseExample": {
+        "code": 0,
+        "msg": "OK",
+        "data": {
+          "id": 2,
+          "code": "expense",
+          "name": "费用报销",
+          "enabled": true,
+          "version": 3,
+          "published_version_id": 5,
+          "draft": {
+            "department_ids": [
+              3
+            ],
+            "fields": [
+              {
+                "key": "amount",
+                "label": "报销金额",
+                "type": "money",
+                "required": true
+              }
+            ],
+            "nodes": [
+              {
+                "name": "财务审核",
+                "dept_mode": "fixed",
+                "dept_id": 6,
+                "assignee_mode": "position",
+                "position_id": 9,
+                "user_id": 0
+              }
+            ]
+          }
+        },
+        "cost": "2.31ms",
+        "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
+      },
+      "source": "form"
+    },
+    {
+      "group": "流程管理",
+      "method": "GET",
+      "path": "/admin/v1/workflow/options",
+      "title": "流程组织选项",
+      "description": "查询配置流程可用的部门、岗位及指定部门成员",
+      "auth": "接口权限",
+      "parameters": [
+        {
+          "name": "dept_id",
+          "location": "Query",
+          "type": "integer",
+          "required": false,
+          "description": "只返回指定部门的人员选项",
+          "example": 6
+        }
+      ],
+      "responseExample": {
+        "code": 0,
+        "msg": "OK",
+        "data": {
+          "departments": [
+            {
+              "id": 3,
+              "name": "销售部"
+            },
+            {
+              "id": 6,
+              "name": "财务部"
+            }
+          ],
+          "positions": [
+            {
+              "id": 9,
+              "name": "财务审核岗"
+            }
+          ],
+          "users": [
+            {
+              "id": 18,
+              "name": "陈悦",
+              "dept_id": 6
+            }
+          ]
+        },
+        "cost": "2.31ms",
+        "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
+      },
+      "source": "form"
+    },
+    {
+      "group": "流程管理",
+      "method": "GET",
+      "path": "/admin/v1/workflow/versions",
+      "title": "审批流程历史版本",
+      "description": "查看流程已发布版本和当时的配置",
+      "auth": "接口权限",
+      "parameters": [
+        {
+          "name": "id",
+          "location": "Query",
+          "type": "integer",
+          "required": true,
+          "description": "资源 ID",
+          "example": 1
+        }
+      ],
+      "responseExample": {
+        "code": 0,
+        "msg": "OK",
+        "data": {
+          "versions": [
+            {
+              "id": 5,
+              "number": 1,
+              "name": "费用报销",
+              "definition": {
+                "department_ids": [
+                  3
+                ],
+                "fields": [
+                  {
+                    "key": "amount",
+                    "label": "报销金额",
+                    "type": "money",
+                    "required": true
+                  }
+                ],
+                "nodes": [
+                  {
+                    "name": "财务审核",
+                    "dept_mode": "fixed",
+                    "dept_id": 6,
+                    "assignee_mode": "position",
+                    "position_id": 9,
+                    "user_id": 0
+                  }
+                ]
+              },
+              "created_at": "2026-12-01 09:00:00"
+            }
+          ]
+        },
+        "cost": "2.31ms",
+        "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
+      },
+      "source": "form"
+    },
+    {
+      "group": "流程管理",
+      "method": "GET",
+      "path": "/admin/v1/workflow/preview",
+      "title": "预览审批流程",
+      "description": "按选定申请部门解析当前草稿各节点的处理路径",
+      "auth": "接口权限",
+      "parameters": [
+        {
+          "name": "id",
+          "location": "Query",
+          "type": "integer",
+          "required": true,
+          "description": "资源 ID",
+          "example": 1
+        },
+        {
+          "name": "dept_id",
+          "location": "Query",
+          "type": "integer",
+          "required": true,
+          "description": "模拟申请人的所属部门",
+          "example": 3
+        }
+      ],
+      "responseExample": {
+        "code": 0,
+        "msg": "OK",
+        "data": {
+          "ready": true,
+          "issues": [],
+          "nodes": [
+            {
+              "name": "财务审核",
+              "dept_id": 6,
+              "department_name": "财务部",
+              "candidates": [
+                {
+                  "id": 18,
+                  "name": "陈悦"
+                }
+              ]
+            }
+          ]
+        },
+        "cost": "2.31ms",
+        "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
+      },
+      "source": "form"
+    },
+    {
+      "group": "流程管理",
+      "method": "POST",
+      "path": "/admin/v1/workflow/save",
+      "title": "保存审批流程草稿",
+      "description": "创建或更新草稿，保留在途工单使用的发布版本",
+      "auth": "接口权限",
+      "parameters": [
+        {
+          "name": "id",
+          "location": "Body",
+          "type": "integer",
+          "required": false,
+          "description": "已有流程 ID，省略或 0 表示新建",
+          "example": 2
+        },
+        {
+          "name": "version",
+          "location": "Body",
+          "type": "integer",
+          "required": false,
+          "description": "编辑已有流程时必填当前版本",
+          "example": 2
+        },
+        {
+          "name": "code",
+          "location": "Body",
+          "type": "string",
+          "required": true,
+          "description": "流程唯一编码，保存后固定",
+          "example": "expense"
+        },
+        {
+          "name": "name",
+          "location": "Body",
+          "type": "string",
+          "required": true,
+          "description": "流程名称",
+          "example": "费用报销"
+        },
+        {
+          "name": "draft",
+          "location": "Body",
+          "type": "object",
+          "required": true,
+          "description": "department_ids 为空表示不限申请部门。fields 定义字段，nodes 顺序即办理顺序。dept_mode 为 applicant=随发起部门、fixed=固定部门。assignee_mode 为 person=指定人员、position=岗位、department=部门队列。指定人员可选 backup_position_id 作为原人失去资格时的同部门备用岗位",
+          "example": {
+            "department_ids": [
+              3
+            ],
+            "fields": [
+              {
+                "key": "amount",
+                "label": "报销金额",
+                "type": "money",
+                "required": true
+              }
+            ],
+            "nodes": [
+              {
+                "name": "财务审核",
+                "dept_mode": "fixed",
+                "dept_id": 6,
+                "assignee_mode": "position",
+                "position_id": 9,
+                "user_id": 0
+              }
+            ]
+          }
+        }
+      ],
+      "requestBody": {
+        "id": 2,
+        "version": 2,
+        "code": "expense",
+        "name": "费用报销",
+        "draft": {
+          "department_ids": [
+            3
+          ],
+          "fields": [
+            {
+              "key": "amount",
+              "label": "报销金额",
+              "type": "money",
+              "required": true
+            }
+          ],
+          "nodes": [
+            {
+              "name": "财务审核",
+              "dept_mode": "fixed",
+              "dept_id": 6,
+              "assignee_mode": "position",
+              "position_id": 9,
+              "user_id": 0
+            }
+          ]
+        }
+      },
+      "responseExample": {
+        "code": 0,
+        "msg": "OK",
+        "data": {
+          "id": 2,
+          "code": "expense",
+          "name": "费用报销",
+          "enabled": true,
+          "version": 3,
+          "published_version_id": 5,
+          "draft": {
+            "department_ids": [
+              3
+            ],
+            "fields": [
+              {
+                "key": "amount",
+                "label": "报销金额",
+                "type": "money",
+                "required": true
+              }
+            ],
+            "nodes": [
+              {
+                "name": "财务审核",
+                "dept_mode": "fixed",
+                "dept_id": 6,
+                "assignee_mode": "position",
+                "position_id": 9,
+                "user_id": 0
+              }
+            ]
+          }
+        },
+        "cost": "2.31ms",
+        "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
+      },
+      "source": "form"
+    },
+    {
+      "group": "流程管理",
+      "method": "POST",
+      "path": "/admin/v1/workflow/publish",
+      "title": "发布启用审批流程",
+      "description": "校验组织和审批节点配置，生成可发起申请的新版本",
+      "auth": "接口权限",
+      "parameters": [
+        {
+          "name": "id",
+          "location": "Body",
+          "type": "integer",
+          "required": true,
+          "description": "流程模板 ID",
+          "example": 2
+        },
+        {
+          "name": "version",
+          "location": "Body",
+          "type": "integer",
+          "required": true,
+          "description": "最近一次读取的版本号，版本冲突需刷新",
+          "example": 3
+        }
+      ],
+      "requestBody": {
+        "id": 2,
+        "version": 3
+      },
+      "responseExample": {
+        "code": 0,
+        "msg": "OK",
+        "data": {
+          "id": 2,
+          "code": "expense",
+          "name": "费用报销",
+          "enabled": true,
+          "version": 4,
+          "published_version_id": 6,
+          "draft": {
+            "department_ids": [
+              3
+            ],
+            "fields": [
+              {
+                "key": "amount",
+                "label": "报销金额",
+                "type": "money",
+                "required": true
+              }
+            ],
+            "nodes": [
+              {
+                "name": "财务审核",
+                "dept_mode": "fixed",
+                "dept_id": 6,
+                "assignee_mode": "position",
+                "position_id": 9,
+                "user_id": 0
+              }
+            ]
+          }
+        },
+        "cost": "2.31ms",
+        "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
+      },
+      "source": "form"
+    },
+    {
+      "group": "流程管理",
+      "method": "POST",
+      "path": "/admin/v1/workflow/disable",
+      "title": "停用审批流程",
+      "description": "停止接受新申请，已发起工单继续按原版本流转",
+      "auth": "接口权限",
+      "parameters": [
+        {
+          "name": "id",
+          "location": "Body",
+          "type": "integer",
+          "required": true,
+          "description": "流程模板 ID",
+          "example": 2
+        },
+        {
+          "name": "version",
+          "location": "Body",
+          "type": "integer",
+          "required": true,
+          "description": "最近一次读取的版本号，版本冲突需刷新",
+          "example": 3
+        }
+      ],
+      "requestBody": {
+        "id": 2,
+        "version": 3
+      },
+      "responseExample": {
+        "code": 0,
+        "msg": "OK",
+        "data": {
+          "id": 2,
+          "code": "expense",
+          "name": "费用报销",
+          "enabled": false,
+          "version": 4,
+          "published_version_id": 5,
+          "draft": {
+            "department_ids": [
+              3
+            ],
+            "fields": [
+              {
+                "key": "amount",
+                "label": "报销金额",
+                "type": "money",
+                "required": true
+              }
+            ],
+            "nodes": [
+              {
+                "name": "财务审核",
+                "dept_mode": "fixed",
+                "dept_id": 6,
+                "assignee_mode": "position",
+                "position_id": 9,
+                "user_id": 0
+              }
+            ]
+          }
+        },
+        "cost": "2.31ms",
+        "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
+      },
+      "source": "form"
+    },
+    {
+      "group": "AI 供应商",
+      "method": "GET",
+      "path": "/admin/v1/system/ai-provider/list",
+      "title": "AI 供应商列表",
+      "description": "分页返回供应商配置、当前默认标记和是否已配置凭据。",
+      "auth": "接口权限",
+      "parameters": [
+        {
+          "name": "page",
+          "location": "Query",
+          "type": "integer",
+          "required": false,
+          "description": "页码，从 1 开始",
+          "example": 1
+        },
+        {
+          "name": "per_page",
+          "location": "Query",
+          "type": "integer",
+          "required": false,
+          "description": "每页条数，最大 200",
+          "example": 10
+        }
+      ],
+      "responseExample": {
+        "code": 0,
+        "msg": "OK",
+        "data": {
+          "total": 1,
+          "per_page": 10,
+          "current_page": 1,
+          "last_page": 1,
+          "data": [
+            {
+              "id": 1,
+              "name": "编辑部写作模型",
+              "protocol": 1,
+              "base_url": "https://llm.example.com/v1",
+              "model": "editor-model",
+              "enabled": 1,
+              "is_default": 1,
+              "has_api_key": true
+            }
+          ]
+        },
+        "cost": "2.31ms",
+        "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
+      },
+      "source": "form"
+    },
+    {
+      "group": "AI 供应商",
+      "method": "POST",
+      "path": "/admin/v1/system/ai-provider/create",
+      "title": "新增 AI 供应商",
+      "description": "保存供应商连接参数并加密存储 API 密钥。",
+      "auth": "接口权限",
+      "parameters": [
+        {
+          "name": "name",
+          "location": "Body",
+          "type": "string",
+          "required": true,
+          "description": "供应商显示名称，最多 100 字",
+          "example": "编辑部写作模型"
+        },
+        {
+          "name": "protocol",
+          "location": "Body",
+          "type": "integer",
+          "required": true,
+          "description": "请求协议，1=OpenAI 兼容 Chat Completions，2=Anthropic Messages",
+          "example": 1
+        },
+        {
+          "name": "base_url",
+          "location": "Body",
+          "type": "string",
+          "required": true,
+          "description": "HTTPS API 根地址，包含版本前缀，最多 500 字",
+          "example": "https://llm.example.com/v1"
+        },
+        {
+          "name": "model",
+          "location": "Body",
+          "type": "string",
+          "required": true,
+          "description": "供应商认可的模型标识，最多 200 字",
+          "example": "editor-model"
+        },
+        {
+          "name": "enabled",
+          "location": "Body",
+          "type": "integer",
+          "required": false,
+          "description": "0=停用，1=启用。新建默认启用，修改时省略沿用原状态。停用默认供应商会清空默认选择",
+          "example": 1
+        },
+        {
+          "name": "api_key",
+          "location": "Body",
+          "type": "string",
+          "required": true,
+          "description": "供应商 API 密钥，最多 4096 字，调用时填写；服务端加密保存"
+        }
+      ],
+      "requestBody": {
+        "name": "编辑部写作模型",
+        "protocol": 1,
+        "base_url": "https://llm.example.com/v1",
+        "model": "editor-model",
+        "enabled": 1
+      },
+      "responseExample": {
+        "code": 0,
+        "msg": "OK",
+        "data": {
+          "id": 1
+        },
+        "cost": "2.31ms",
+        "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
+      },
+      "source": "form"
+    },
+    {
+      "group": "AI 供应商",
+      "method": "POST",
+      "path": "/admin/v1/system/ai-provider/update",
+      "title": "编辑 AI 供应商",
+      "description": "更新连接配置。同一 HTTPS 源可保留原凭据，更换主机或有效端口时须提供新密钥。",
+      "auth": "接口权限",
+      "parameters": [
+        {
+          "name": "id",
+          "location": "Body",
+          "type": "integer",
+          "required": true,
+          "description": "资源 ID",
+          "example": 1
+        },
+        {
+          "name": "name",
+          "location": "Body",
+          "type": "string",
+          "required": true,
+          "description": "供应商显示名称，最多 100 字",
+          "example": "编辑部写作模型"
+        },
+        {
+          "name": "protocol",
+          "location": "Body",
+          "type": "integer",
+          "required": true,
+          "description": "请求协议，1=OpenAI 兼容 Chat Completions，2=Anthropic Messages",
+          "example": 1
+        },
+        {
+          "name": "base_url",
+          "location": "Body",
+          "type": "string",
+          "required": true,
+          "description": "HTTPS API 根地址，包含版本前缀，最多 500 字",
+          "example": "https://llm.example.com/v1"
+        },
+        {
+          "name": "model",
+          "location": "Body",
+          "type": "string",
+          "required": true,
+          "description": "供应商认可的模型标识，最多 200 字",
+          "example": "editor-model"
+        },
+        {
+          "name": "enabled",
+          "location": "Body",
+          "type": "integer",
+          "required": false,
+          "description": "0=停用，1=启用。新建默认启用，修改时省略沿用原状态。停用默认供应商会清空默认选择",
+          "example": 1
+        },
+        {
+          "name": "api_key",
+          "location": "Body",
+          "type": "string",
+          "required": false,
+          "description": "替换供应商密钥，最多 4096 字。相同 HTTPS 源省略或传空时沿用原凭据；更换主机或有效端口时必填，否则返回参数错误"
+        }
+      ],
+      "requestBody": {
+        "id": 1,
+        "name": "编辑部写作模型",
+        "protocol": 1,
+        "base_url": "https://llm.example.com/v1",
+        "model": "editor-model",
+        "enabled": 1
+      },
+      "responseExample": {
+        "code": 0,
+        "msg": "OK",
+        "data": {
+          "id": 1
+        },
+        "cost": "2.31ms",
+        "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
+      },
+      "source": "form"
+    },
+    {
+      "group": "AI 供应商",
+      "method": "POST",
+      "path": "/admin/v1/system/ai-provider/delete",
+      "title": "删除 AI 供应商",
+      "description": "移除供应商配置，删除当前默认供应商时清空默认选择。",
+      "auth": "接口权限",
+      "parameters": [
+        {
+          "name": "id",
+          "location": "Body",
+          "type": "integer",
+          "required": true,
+          "description": "资源 ID",
+          "example": 1
+        }
+      ],
+      "requestBody": {
+        "id": 1
+      },
       "responseExample": {
         "code": 0,
         "msg": "OK",
@@ -15,7 +1699,1856 @@
         "cost": "2.31ms",
         "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
       },
+      "source": "form"
+    },
+    {
+      "group": "AI 供应商",
+      "method": "POST",
+      "path": "/admin/v1/system/ai-provider/set-default",
+      "title": "设为默认 AI 供应商",
+      "description": "将一个已启用的供应商设置为后台 AI 写作使用的默认供应商。",
+      "auth": "接口权限",
+      "parameters": [
+        {
+          "name": "id",
+          "location": "Body",
+          "type": "integer",
+          "required": true,
+          "description": "资源 ID",
+          "example": 1
+        }
+      ],
+      "requestBody": {
+        "id": 1
+      },
+      "responseExample": {
+        "code": 0,
+        "msg": "OK",
+        "data": {},
+        "cost": "2.31ms",
+        "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
+      },
+      "source": "form"
+    },
+    {
+      "group": "文章内容",
+      "method": "POST",
+      "path": "/admin/v1/article/ai-assist",
+      "title": "文章 AI 写作辅助",
+      "description": "需 article:aiAssist 及当前归属部门的稿件写作权限。根据 action 返回正文润色、摘要或标签建议。作者确认并保存后才会产生新修订或标签",
+      "auth": "接口权限",
+      "parameters": [
+        {
+          "name": "id",
+          "location": "Body",
+          "type": "integer",
+          "required": false,
+          "description": "当前编辑的文章 ID，省略或 0=尚未保存的新稿",
+          "example": 12
+        },
+        {
+          "name": "dept_id",
+          "location": "Body",
+          "type": "integer",
+          "required": true,
+          "description": "稿件归属部门 ID，已有稿件须与保存记录一致",
+          "example": 3
+        },
+        {
+          "name": "action",
+          "location": "Body",
+          "type": "integer",
+          "required": true,
+          "description": "1=润色正文，2=生成摘要，3=建议标签。前两项返回 text，标签建议返回 tags",
+          "example": 2
+        },
+        {
+          "name": "title",
+          "location": "Body",
+          "type": "string",
+          "required": false,
+          "description": "当前标题，最多 200 字",
+          "example": "秋季活动纪要"
+        },
+        {
+          "name": "content",
+          "location": "Body",
+          "type": "string",
+          "required": true,
+          "description": "当前 Markdown 正文，最多 100000 字，仅在作者调用时提交",
+          "example": "## 活动记录\n\n![现场](attachment:a73d42cfe53b4d19b8d65470a1c5ad89)"
+        }
+      ],
+      "requestBody": {
+        "id": 12,
+        "dept_id": 3,
+        "action": 2,
+        "title": "秋季活动纪要",
+        "content": "## 活动记录\n\n![现场](attachment:a73d42cfe53b4d19b8d65470a1c5ad89)"
+      },
+      "responseExample": {
+        "code": 0,
+        "msg": "OK",
+        "data": {
+          "text": "本文介绍活动筹备、执行和复盘的工作安排。",
+          "tags": []
+        },
+        "cost": "2.31ms",
+        "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
+      },
+      "source": "form"
+    },
+    {
+      "group": "文章内容",
+      "method": "GET",
+      "path": "/admin/v1/article/list",
+      "title": "文章管理列表",
+      "description": "按当前工作稿的状态、类目或标签筛选。返回该稿件保存的类目名称、标签及当前用户可执行的动作编号 allowed_actions",
+      "auth": "接口权限",
+      "parameters": [
+        {
+          "name": "page",
+          "location": "Query",
+          "type": "integer",
+          "required": false,
+          "description": "页码，从 1 开始",
+          "example": 1
+        },
+        {
+          "name": "per_page",
+          "location": "Query",
+          "type": "integer",
+          "required": false,
+          "description": "每页条数，最大 200",
+          "example": 10
+        },
+        {
+          "name": "keyword",
+          "location": "Query",
+          "type": "string",
+          "required": false,
+          "description": "标题或摘要关键词，最多 200 字",
+          "example": "活动"
+        },
+        {
+          "name": "category_id",
+          "location": "Query",
+          "type": "integer",
+          "required": false,
+          "description": "文章版本保存的类目 ID，0 或省略时不限类目",
+          "example": 4
+        },
+        {
+          "name": "tag_id",
+          "location": "Query",
+          "type": "integer",
+          "required": false,
+          "description": "文章版本包含的标签 ID，0 或省略时不限标签",
+          "example": 9
+        },
+        {
+          "name": "category",
+          "location": "Query",
+          "type": "string",
+          "required": false,
+          "description": "按文章版本保存的类目名称精确筛选，兼容历史分类文本，最多 100 字",
+          "example": "活动"
+        },
+        {
+          "name": "dept_id",
+          "location": "Query",
+          "type": "integer",
+          "required": false,
+          "description": "归属部门",
+          "example": 3
+        },
+        {
+          "name": "status",
+          "location": "Query",
+          "type": "integer",
+          "required": false,
+          "description": "工作修订状态，1=草稿，2=待审核，3=历史已通过待发布，4=已发布，5=已退回，6=已下架。省略时不限",
+          "example": 1
+        }
+      ],
+      "responseExample": {
+        "code": 0,
+        "msg": "OK",
+        "data": {
+          "total": 1,
+          "per_page": 10,
+          "current_page": 1,
+          "last_page": 1,
+          "data": [
+            {
+              "id": 12,
+              "version": 5,
+              "editor_type": 1,
+              "dept_id": 3,
+              "dept_name": "运营部",
+              "created_by": 18,
+              "title": "秋季活动纪要",
+              "summary": "活动安排与现场记录",
+              "category_id": 4,
+              "category": "活动",
+              "tags": [
+                {
+                  "id": 9,
+                  "name": "活动纪要"
+                }
+              ],
+              "status": 1,
+              "visibility": 1,
+              "current_revision_id": 23,
+              "published_revision_id": 20,
+              "allowed_actions": [
+                2,
+                3
+              ],
+              "updated_at": "2026-10-10 09:00:00"
+            }
+          ]
+        },
+        "cost": "2.31ms",
+        "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
+      },
+      "source": "form"
+    },
+    {
+      "group": "文章内容",
+      "method": "GET",
+      "path": "/admin/v1/article/detail",
+      "title": "文章管理详情",
+      "description": "返回工作稿使用的编辑器类型，以及当前工作稿或指定历史修订的类目、标签与正文。history.action 和 allowed_actions 使用相同的动作编号，1=创建，2=编辑，3=提交审核，4=审核通过，5=退回，6=部门范围发布，7=公开发布，8=下架，9=立即发布。创建只出现在历史中",
+      "auth": "接口权限",
+      "parameters": [
+        {
+          "name": "id",
+          "location": "Query",
+          "type": "integer",
+          "required": true,
+          "description": "资源 ID",
+          "example": 1
+        },
+        {
+          "name": "revision_id",
+          "location": "Query",
+          "type": "integer",
+          "required": false,
+          "description": "同一文章的历史修订 ID；缺省返回当前工作稿",
+          "example": 23
+        }
+      ],
+      "responseExample": {
+        "code": 0,
+        "msg": "OK",
+        "data": {
+          "id": 12,
+          "version": 5,
+          "editor_type": 1,
+          "dept_id": 3,
+          "dept_name": "运营部",
+          "created_by": 18,
+          "title": "秋季活动纪要",
+          "summary": "活动安排与现场记录",
+          "category_id": 4,
+          "category": "活动",
+          "tags": [
+            {
+              "id": 9,
+              "name": "活动纪要"
+            }
+          ],
+          "status": 1,
+          "visibility": 1,
+          "current_revision_id": 23,
+          "published_revision_id": 20,
+          "allowed_actions": [
+            2,
+            3
+          ],
+          "updated_at": "2026-10-10 09:00:00",
+          "revision_id": 23,
+          "content": "## 活动记录\n\n![现场](attachment:a73d42cfe53b4d19b8d65470a1c5ad89)",
+          "reader_dept_ids": [],
+          "attachments": [
+            {
+              "uuid": "a73d42cfe53b4d19b8d65470a1c5ad89",
+              "name": "封面.png",
+              "mime_type": "image/png",
+              "size": 245760
+            }
+          ],
+          "history": [
+            {
+              "id": 6,
+              "revision_id": 23,
+              "action": 2,
+              "actor_id": 18,
+              "actor_name": "陈悦",
+              "reason": "",
+              "created_at": "2026-10-10 09:00:00"
+            }
+          ]
+        },
+        "cost": "2.31ms",
+        "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
+      },
+      "source": "form"
+    },
+    {
+      "group": "文章内容",
+      "method": "GET",
+      "path": "/admin/v1/article/department-options",
+      "title": "文章部门选项",
+      "description": "",
+      "auth": "接口权限",
+      "parameters": [],
+      "responseExample": {
+        "code": 0,
+        "msg": "OK",
+        "data": {
+          "owner_departments": [
+            {
+              "id": 3,
+              "name": "运营部"
+            }
+          ],
+          "reader_departments": [
+            {
+              "id": 7,
+              "name": "财务部"
+            }
+          ]
+        },
+        "cost": "2.31ms",
+        "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
+      },
       "responseKind": "JSON",
+      "source": "none"
+    },
+    {
+      "group": "文章内容",
+      "method": "GET",
+      "path": "/admin/v1/article/taxonomy-options",
+      "title": "文章类目和标签选项",
+      "description": "返回启用的文章类目和业务类型为 article 的启用标签。拥有 article:list、article:create 或 article:update 中任一权限即可选择",
+      "auth": "接口权限",
+      "parameters": [],
+      "responseExample": {
+        "code": 0,
+        "msg": "OK",
+        "data": {
+          "categories": [
+            {
+              "id": 4,
+              "name": "活动"
+            }
+          ],
+          "tags": [
+            {
+              "id": 9,
+              "name": "活动纪要"
+            }
+          ]
+        },
+        "cost": "2.31ms",
+        "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
+      },
+      "responseKind": "JSON",
+      "source": "none"
+    },
+    {
+      "group": "文章内容",
+      "method": "GET",
+      "path": "/admin/v1/article/attachment",
+      "title": "稿件附件",
+      "description": "",
+      "auth": "接口权限",
+      "parameters": [
+        {
+          "name": "id",
+          "location": "Query",
+          "type": "integer",
+          "required": true,
+          "description": "资源 ID",
+          "example": 1
+        },
+        {
+          "name": "revision_id",
+          "location": "Query",
+          "type": "integer",
+          "required": false,
+          "description": "同一文章的历史修订 ID；缺省返回当前工作稿",
+          "example": 23
+        },
+        {
+          "name": "uuid",
+          "location": "Query",
+          "type": "string",
+          "required": true,
+          "description": "所读文章版本中的附件 UUID",
+          "example": "a73d42cfe53b4d19b8d65470a1c5ad89"
+        }
+      ],
+      "responseExample": "Binary file stream",
+      "source": "form"
+    },
+    {
+      "group": "文章内容",
+      "method": "POST",
+      "path": "/admin/v1/article/create",
+      "title": "创建文章",
+      "description": "保存文章草稿，可选择一个文章类目和多个文章标签。editor_type 为 1=Markdown、2=富文本，省略时默认 Markdown",
+      "auth": "接口权限",
+      "parameters": [
+        {
+          "name": "dept_id",
+          "location": "Body",
+          "type": "integer",
+          "required": true,
+          "description": "文章归属部门",
+          "example": 3
+        },
+        {
+          "name": "editor_type",
+          "location": "Body",
+          "type": "integer",
+          "required": false,
+          "description": "首次保存时指定编辑器类型，1=Markdown（默认），2=富文本",
+          "example": 1
+        },
+        {
+          "name": "title",
+          "location": "Body",
+          "type": "string",
+          "required": true,
+          "description": "文章标题，最多 200 字",
+          "example": "秋季活动纪要"
+        },
+        {
+          "name": "summary",
+          "location": "Body",
+          "type": "string",
+          "required": false,
+          "description": "摘要，最多 1000 字",
+          "example": "活动安排与现场记录"
+        },
+        {
+          "name": "category_id",
+          "location": "Body",
+          "type": "integer",
+          "required": false,
+          "description": "单选文章类目，0=清空。改稿省略类目字段时沿用已关联类目，停用类目仅可保留原选择",
+          "example": 4
+        },
+        {
+          "name": "category",
+          "location": "Body",
+          "type": "string",
+          "required": false,
+          "description": "旧客户端使用的分类文本，最多 100 字。传入 category_id 时以所选类目为准"
+        },
+        {
+          "name": "tag_ids",
+          "location": "Body",
+          "type": "integer[]",
+          "required": false,
+          "description": "业务类型为 article 的标签 ID，按传入顺序保存，最多 100 个且不可重复。改稿省略沿用原标签，空数组清空，停用标签仅可保留原选择",
+          "example": [
+            9
+          ]
+        },
+        {
+          "name": "tag_names",
+          "location": "Body",
+          "type": "string[]",
+          "required": false,
+          "description": "手填文章标签，名称首尾去空白后不能为空，区分大小写，每项最多 100 字。保存草稿时复用同名文章标签或创建启用标签，按输入顺序追加到已选标签，合并去重后最多 100 个",
+          "example": [
+            "活动复盘"
+          ]
+        },
+        {
+          "name": "content",
+          "location": "Body",
+          "type": "string",
+          "required": true,
+          "description": "Markdown 正文，最多 100000 字；可通过 attachment:UUID 引用本版本附件",
+          "example": "## 活动记录\n\n![现场](attachment:a73d42cfe53b4d19b8d65470a1c5ad89)"
+        },
+        {
+          "name": "visibility",
+          "location": "Body",
+          "type": "integer",
+          "required": false,
+          "description": "1=公开，发布后所有登录用户可读（新建默认），2=归属部门，3=指定部门。改稿省略时沿用当前范围",
+          "example": 1
+        },
+        {
+          "name": "reader_dept_ids",
+          "location": "Body",
+          "type": "integer[]",
+          "required": false,
+          "description": "新建或切换到 visibility=3 时须提供非空部门列表；在原指定部门范围上改稿时，省略可沿用原列表",
+          "example": []
+        },
+        {
+          "name": "attachment_uuids",
+          "location": "Body",
+          "type": "string[]",
+          "required": false,
+          "description": "属于此修订的完整附件 UUID 列表",
+          "example": [
+            "a73d42cfe53b4d19b8d65470a1c5ad89"
+          ]
+        }
+      ],
+      "requestBody": {
+        "dept_id": 3,
+        "editor_type": 1,
+        "title": "秋季活动纪要",
+        "summary": "活动安排与现场记录",
+        "category_id": 4,
+        "tag_ids": [
+          9
+        ],
+        "tag_names": [
+          "活动复盘"
+        ],
+        "content": "## 活动记录\n\n![现场](attachment:a73d42cfe53b4d19b8d65470a1c5ad89)",
+        "visibility": 1,
+        "reader_dept_ids": [],
+        "attachment_uuids": [
+          "a73d42cfe53b4d19b8d65470a1c5ad89"
+        ]
+      },
+      "responseExample": {
+        "code": 0,
+        "msg": "OK",
+        "data": {
+          "id": 12,
+          "version": 1,
+          "editor_type": 1
+        },
+        "cost": "2.31ms",
+        "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
+      },
+      "source": "form"
+    },
+    {
+      "group": "文章内容",
+      "method": "POST",
+      "path": "/admin/v1/article/update",
+      "title": "保存文章改稿",
+      "description": "为新修订保存所选类目、标签及阅读范围。显式提交 editor_type 时随工作稿保存，省略时沿用当前类型。退回后可编辑保存为新草稿，再发起审核。已发布版本继续供原范围内的读者查看",
+      "auth": "接口权限",
+      "parameters": [
+        {
+          "name": "id",
+          "location": "Body",
+          "type": "integer",
+          "required": true,
+          "description": "资源 ID",
+          "example": 1
+        },
+        {
+          "name": "version",
+          "location": "Body",
+          "type": "integer",
+          "required": true,
+          "description": "当前工作版本号，冲突时重新读取详情",
+          "example": 5
+        },
+        {
+          "name": "editor_type",
+          "location": "Body",
+          "type": "integer",
+          "required": false,
+          "description": "1=Markdown，2=富文本。显式传入时随工作稿保存，省略时沿用当前类型",
+          "example": 2
+        },
+        {
+          "name": "title",
+          "location": "Body",
+          "type": "string",
+          "required": true,
+          "description": "文章标题，最多 200 字",
+          "example": "秋季活动纪要"
+        },
+        {
+          "name": "summary",
+          "location": "Body",
+          "type": "string",
+          "required": false,
+          "description": "摘要，最多 1000 字",
+          "example": "活动安排与现场记录"
+        },
+        {
+          "name": "category_id",
+          "location": "Body",
+          "type": "integer",
+          "required": false,
+          "description": "单选文章类目，0=清空。改稿省略类目字段时沿用已关联类目，停用类目仅可保留原选择",
+          "example": 4
+        },
+        {
+          "name": "category",
+          "location": "Body",
+          "type": "string",
+          "required": false,
+          "description": "旧客户端使用的分类文本，最多 100 字。传入 category_id 时以所选类目为准"
+        },
+        {
+          "name": "tag_ids",
+          "location": "Body",
+          "type": "integer[]",
+          "required": false,
+          "description": "业务类型为 article 的标签 ID，按传入顺序保存，最多 100 个且不可重复。改稿省略沿用原标签，空数组清空，停用标签仅可保留原选择",
+          "example": [
+            9
+          ]
+        },
+        {
+          "name": "tag_names",
+          "location": "Body",
+          "type": "string[]",
+          "required": false,
+          "description": "手填文章标签，名称首尾去空白后不能为空，区分大小写，每项最多 100 字。保存草稿时复用同名文章标签或创建启用标签，按输入顺序追加到已选标签，合并去重后最多 100 个",
+          "example": [
+            "活动复盘"
+          ]
+        },
+        {
+          "name": "content",
+          "location": "Body",
+          "type": "string",
+          "required": true,
+          "description": "Markdown 正文，最多 100000 字；可通过 attachment:UUID 引用本版本附件",
+          "example": "## 活动记录\n\n![现场](attachment:a73d42cfe53b4d19b8d65470a1c5ad89)"
+        },
+        {
+          "name": "visibility",
+          "location": "Body",
+          "type": "integer",
+          "required": false,
+          "description": "1=公开，发布后所有登录用户可读（新建默认），2=归属部门，3=指定部门。改稿省略时沿用当前范围",
+          "example": 1
+        },
+        {
+          "name": "reader_dept_ids",
+          "location": "Body",
+          "type": "integer[]",
+          "required": false,
+          "description": "新建或切换到 visibility=3 时须提供非空部门列表；在原指定部门范围上改稿时，省略可沿用原列表",
+          "example": []
+        },
+        {
+          "name": "attachment_uuids",
+          "location": "Body",
+          "type": "string[]",
+          "required": false,
+          "description": "属于此修订的完整附件 UUID 列表",
+          "example": [
+            "a73d42cfe53b4d19b8d65470a1c5ad89"
+          ]
+        }
+      ],
+      "requestBody": {
+        "id": 1,
+        "version": 5,
+        "editor_type": 2,
+        "title": "秋季活动纪要",
+        "summary": "活动安排与现场记录",
+        "category_id": 4,
+        "tag_ids": [
+          9
+        ],
+        "tag_names": [
+          "活动复盘"
+        ],
+        "content": "## 活动记录\n\n![现场](attachment:a73d42cfe53b4d19b8d65470a1c5ad89)",
+        "visibility": 1,
+        "reader_dept_ids": [],
+        "attachment_uuids": [
+          "a73d42cfe53b4d19b8d65470a1c5ad89"
+        ]
+      },
+      "responseExample": {
+        "code": 0,
+        "msg": "OK",
+        "data": {
+          "id": 12,
+          "version": 6,
+          "editor_type": 2
+        },
+        "cost": "2.31ms",
+        "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
+      },
+      "source": "form"
+    },
+    {
+      "group": "文章内容",
+      "method": "POST",
+      "path": "/admin/v1/article/submit",
+      "title": "提交文章审核",
+      "description": "将已保存的草稿提交审核，需 article:submit。待审核期间读者继续读取当前发布版",
+      "auth": "接口权限",
+      "parameters": [
+        {
+          "name": "id",
+          "location": "Body",
+          "type": "integer",
+          "required": true,
+          "description": "资源 ID",
+          "example": 1
+        },
+        {
+          "name": "version",
+          "location": "Body",
+          "type": "integer",
+          "required": true,
+          "description": "当前工作版本号，冲突时重新读取详情",
+          "example": 5
+        }
+      ],
+      "requestBody": {
+        "id": 1,
+        "version": 5
+      },
+      "responseExample": {
+        "code": 0,
+        "msg": "OK",
+        "data": {
+          "id": 12,
+          "version": 6,
+          "editor_type": 1
+        },
+        "cost": "2.31ms",
+        "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
+      },
+      "source": "form"
+    },
+    {
+      "group": "文章内容",
+      "method": "POST",
+      "path": "/admin/v1/article/publish-immediately",
+      "title": "立即发布文章",
+      "description": "需 article:publishImmediately。按稿件已保存的阅读范围发布当前草稿或待审核修订，同时记录自动审核通过和立即发布事件",
+      "auth": "接口权限",
+      "parameters": [
+        {
+          "name": "id",
+          "location": "Body",
+          "type": "integer",
+          "required": true,
+          "description": "资源 ID",
+          "example": 1
+        },
+        {
+          "name": "version",
+          "location": "Body",
+          "type": "integer",
+          "required": true,
+          "description": "当前工作版本号，冲突时重新读取详情",
+          "example": 5
+        },
+        {
+          "name": "reason",
+          "location": "Body",
+          "type": "string",
+          "required": false,
+          "description": "立即发布的操作说明，可省略",
+          "example": "内容已确认"
+        }
+      ],
+      "requestBody": {
+        "id": 1,
+        "version": 5,
+        "reason": "内容已确认"
+      },
+      "responseExample": {
+        "code": 0,
+        "msg": "OK",
+        "data": {
+          "id": 12,
+          "version": 6,
+          "editor_type": 1
+        },
+        "cost": "2.31ms",
+        "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
+      },
+      "source": "form"
+    },
+    {
+      "group": "文章内容",
+      "method": "POST",
+      "path": "/admin/v1/article/approve",
+      "title": "通过文章审核",
+      "description": "通过待审核修订并在同一事务按该修订的阅读范围发布。审核人须与编辑人和提交人不同，在文章归属部门同时拥有 article:approve 和对应的 article:publishPublic（公开）或 article:publish（部门范围）",
+      "auth": "接口权限",
+      "parameters": [
+        {
+          "name": "id",
+          "location": "Body",
+          "type": "integer",
+          "required": true,
+          "description": "资源 ID",
+          "example": 1
+        },
+        {
+          "name": "version",
+          "location": "Body",
+          "type": "integer",
+          "required": true,
+          "description": "当前工作版本号，冲突时重新读取详情",
+          "example": 5
+        }
+      ],
+      "requestBody": {
+        "id": 1,
+        "version": 5
+      },
+      "responseExample": {
+        "code": 0,
+        "msg": "OK",
+        "data": {
+          "id": 12,
+          "version": 6,
+          "editor_type": 1
+        },
+        "cost": "2.31ms",
+        "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
+      },
+      "source": "form"
+    },
+    {
+      "group": "文章内容",
+      "method": "POST",
+      "path": "/admin/v1/article/reject",
+      "title": "退回文章",
+      "description": "独立审核人填写退回原因。后续可编辑为新草稿并再次送审。已发布修订的正文、附件与范围继续生效",
+      "auth": "接口权限",
+      "parameters": [
+        {
+          "name": "id",
+          "location": "Body",
+          "type": "integer",
+          "required": true,
+          "description": "资源 ID",
+          "example": 1
+        },
+        {
+          "name": "version",
+          "location": "Body",
+          "type": "integer",
+          "required": true,
+          "description": "当前工作版本号，冲突时重新读取详情",
+          "example": 5
+        },
+        {
+          "name": "reason",
+          "location": "Body",
+          "type": "string",
+          "required": true,
+          "description": "退回修改的原因",
+          "example": "请补充活动日期"
+        }
+      ],
+      "requestBody": {
+        "id": 1,
+        "version": 5,
+        "reason": "请补充活动日期"
+      },
+      "responseExample": {
+        "code": 0,
+        "msg": "OK",
+        "data": {
+          "id": 12,
+          "version": 6,
+          "editor_type": 1
+        },
+        "cost": "2.31ms",
+        "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
+      },
+      "source": "form"
+    },
+    {
+      "group": "文章内容",
+      "method": "POST",
+      "path": "/admin/v1/article/upload",
+      "title": "上传稿件附件",
+      "description": "",
+      "auth": "接口权限",
+      "parameters": [
+        {
+          "name": "file",
+          "location": "Body",
+          "type": "file",
+          "required": true,
+          "description": "以私有文件保存的文章附件",
+          "example": "@cover.png"
+        }
+      ],
+      "requestBody": {
+        "file": "@cover.png"
+      },
+      "responseExample": {
+        "code": 0,
+        "msg": "OK",
+        "data": {
+          "uuid": "a73d42cfe53b4d19b8d65470a1c5ad89",
+          "name": "封面.png",
+          "mime_type": "image/png",
+          "size": 245760
+        },
+        "cost": "2.31ms",
+        "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
+      },
+      "contentType": "multipart/form-data",
+      "source": "form"
+    },
+    {
+      "group": "文章内容",
+      "method": "POST",
+      "path": "/admin/v1/article/publish-public",
+      "title": "公开发布文章",
+      "description": "将状态为 3 的历史已审核公开修订发布，需 article:publishPublic",
+      "auth": "接口权限",
+      "parameters": [
+        {
+          "name": "id",
+          "location": "Body",
+          "type": "integer",
+          "required": true,
+          "description": "资源 ID",
+          "example": 1
+        },
+        {
+          "name": "version",
+          "location": "Body",
+          "type": "integer",
+          "required": true,
+          "description": "当前工作版本号，冲突时重新读取详情",
+          "example": 5
+        }
+      ],
+      "requestBody": {
+        "id": 1,
+        "version": 5
+      },
+      "responseExample": {
+        "code": 0,
+        "msg": "OK",
+        "data": {
+          "id": 12,
+          "version": 6,
+          "editor_type": 1
+        },
+        "cost": "2.31ms",
+        "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
+      },
+      "source": "form"
+    },
+    {
+      "group": "文章内容",
+      "method": "POST",
+      "path": "/admin/v1/article/publish",
+      "title": "发布文章",
+      "description": "将状态为 3 的历史已审核部门范围修订发布，需 article:publish",
+      "auth": "接口权限",
+      "parameters": [
+        {
+          "name": "id",
+          "location": "Body",
+          "type": "integer",
+          "required": true,
+          "description": "资源 ID",
+          "example": 1
+        },
+        {
+          "name": "version",
+          "location": "Body",
+          "type": "integer",
+          "required": true,
+          "description": "当前工作版本号，冲突时重新读取详情",
+          "example": 5
+        }
+      ],
+      "requestBody": {
+        "id": 1,
+        "version": 5
+      },
+      "responseExample": {
+        "code": 0,
+        "msg": "OK",
+        "data": {
+          "id": 12,
+          "version": 6,
+          "editor_type": 1
+        },
+        "cost": "2.31ms",
+        "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
+      },
+      "source": "form"
+    },
+    {
+      "group": "文章内容",
+      "method": "POST",
+      "path": "/admin/v1/article/unpublish",
+      "title": "下架文章",
+      "description": "",
+      "auth": "接口权限",
+      "parameters": [
+        {
+          "name": "id",
+          "location": "Body",
+          "type": "integer",
+          "required": true,
+          "description": "资源 ID",
+          "example": 1
+        },
+        {
+          "name": "version",
+          "location": "Body",
+          "type": "integer",
+          "required": true,
+          "description": "当前工作版本号，冲突时重新读取详情",
+          "example": 5
+        }
+      ],
+      "requestBody": {
+        "id": 1,
+        "version": 5
+      },
+      "responseExample": {
+        "code": 0,
+        "msg": "OK",
+        "data": {
+          "id": 12,
+          "version": 6,
+          "editor_type": 1
+        },
+        "cost": "2.31ms",
+        "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
+      },
+      "source": "form"
+    },
+    {
+      "group": "文章内容",
+      "method": "GET",
+      "path": "/admin/v1/article-center/list",
+      "title": "文章中心列表",
+      "description": "在当前人员可读的已发布版本中按类目或标签筛选",
+      "auth": "Access Token",
+      "parameters": [
+        {
+          "name": "page",
+          "location": "Query",
+          "type": "integer",
+          "required": false,
+          "description": "页码，从 1 开始",
+          "example": 1
+        },
+        {
+          "name": "per_page",
+          "location": "Query",
+          "type": "integer",
+          "required": false,
+          "description": "每页条数，最大 200",
+          "example": 10
+        },
+        {
+          "name": "keyword",
+          "location": "Query",
+          "type": "string",
+          "required": false,
+          "description": "标题或摘要关键词，最多 200 字",
+          "example": "活动"
+        },
+        {
+          "name": "category_id",
+          "location": "Query",
+          "type": "integer",
+          "required": false,
+          "description": "文章版本保存的类目 ID，0 或省略时不限类目",
+          "example": 4
+        },
+        {
+          "name": "tag_id",
+          "location": "Query",
+          "type": "integer",
+          "required": false,
+          "description": "文章版本包含的标签 ID，0 或省略时不限标签",
+          "example": 9
+        },
+        {
+          "name": "category",
+          "location": "Query",
+          "type": "string",
+          "required": false,
+          "description": "按文章版本保存的类目名称精确筛选，兼容历史分类文本，最多 100 字",
+          "example": "活动"
+        }
+      ],
+      "responseExample": {
+        "code": 0,
+        "msg": "OK",
+        "data": {
+          "total": 1,
+          "per_page": 10,
+          "current_page": 1,
+          "last_page": 1,
+          "data": [
+            {
+              "id": 12,
+              "title": "秋季活动纪要",
+              "summary": "活动安排与现场记录",
+              "category_id": 4,
+              "category": "活动",
+              "tags": [
+                {
+                  "id": 9,
+                  "name": "活动纪要"
+                }
+              ],
+              "published_at": "2026-10-09 09:00:00"
+            }
+          ]
+        },
+        "cost": "2.31ms",
+        "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
+      },
+      "source": "form"
+    },
+    {
+      "group": "文章内容",
+      "method": "GET",
+      "path": "/admin/v1/article-center/detail",
+      "title": "文章中心详情",
+      "description": "返回可读的已发布版本，类目和标签名称取自该版本",
+      "auth": "Access Token",
+      "parameters": [
+        {
+          "name": "id",
+          "location": "Query",
+          "type": "integer",
+          "required": true,
+          "description": "资源 ID",
+          "example": 1
+        }
+      ],
+      "responseExample": {
+        "code": 0,
+        "msg": "OK",
+        "data": {
+          "id": 12,
+          "title": "秋季活动纪要",
+          "summary": "活动安排与现场记录",
+          "category_id": 4,
+          "category": "活动",
+          "tags": [
+            {
+              "id": 9,
+              "name": "活动纪要"
+            }
+          ],
+          "published_at": "2026-10-09 09:00:00",
+          "content": "## 活动记录\n\n![现场](attachment:a73d42cfe53b4d19b8d65470a1c5ad89)",
+          "attachments": [
+            {
+              "uuid": "a73d42cfe53b4d19b8d65470a1c5ad89",
+              "name": "封面.png",
+              "mime_type": "image/png",
+              "size": 245760
+            }
+          ]
+        },
+        "cost": "2.31ms",
+        "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
+      },
+      "source": "form"
+    },
+    {
+      "group": "文章内容",
+      "method": "GET",
+      "path": "/admin/v1/article-center/attachment",
+      "title": "已发布文章附件",
+      "description": "",
+      "auth": "Access Token",
+      "parameters": [
+        {
+          "name": "id",
+          "location": "Query",
+          "type": "integer",
+          "required": true,
+          "description": "资源 ID",
+          "example": 1
+        },
+        {
+          "name": "uuid",
+          "location": "Query",
+          "type": "string",
+          "required": true,
+          "description": "所读文章版本中的附件 UUID",
+          "example": "a73d42cfe53b4d19b8d65470a1c5ad89"
+        }
+      ],
+      "responseExample": "Binary file stream",
+      "source": "form"
+    },
+    {
+      "group": "公共标签",
+      "method": "GET",
+      "path": "/admin/v1/tag/business-types",
+      "title": "标签业务类型选项",
+      "description": "跨业务管理时选择内置及已有标签的业务类型；使用 tag:list 或 tag:create 权限",
+      "auth": "接口权限",
+      "parameters": [],
+      "responseExample": {
+        "code": 0,
+        "msg": "OK",
+        "data": {
+          "types": [
+            "article",
+            "crm"
+          ]
+        },
+        "cost": "2.31ms",
+        "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
+      },
+      "responseKind": "JSON",
+      "source": "none"
+    },
+    {
+      "group": "公共标签",
+      "method": "GET",
+      "path": "/admin/v1/tag/list",
+      "title": "公共标签列表",
+      "description": "需要 tag:list 权限，可按名称、业务类型和启停状态分页查询",
+      "auth": "接口权限",
+      "parameters": [
+        {
+          "name": "page",
+          "location": "Query",
+          "type": "integer",
+          "required": false,
+          "description": "页码，从 1 开始",
+          "example": 1
+        },
+        {
+          "name": "per_page",
+          "location": "Query",
+          "type": "integer",
+          "required": false,
+          "description": "每页条数，最大 200",
+          "example": 10
+        },
+        {
+          "name": "keyword",
+          "location": "Query",
+          "type": "string",
+          "required": false,
+          "description": "按名称模糊查询，最多 100 字",
+          "example": "活动"
+        },
+        {
+          "name": "status",
+          "location": "Query",
+          "type": "integer",
+          "required": false,
+          "description": "状态，0=停用，1=启用，省略时查询全部状态",
+          "example": 1
+        },
+        {
+          "name": "business_type",
+          "location": "Query",
+          "type": "string",
+          "required": false,
+          "description": "业务类型标识，以小写字母开头，仅含小写字母、数字和下划线，最多 40 个字符。article 表示文章标签",
+          "example": "article"
+        }
+      ],
+      "responseExample": {
+        "code": 0,
+        "msg": "OK",
+        "data": {
+          "total": 1,
+          "per_page": 10,
+          "current_page": 1,
+          "last_page": 1,
+          "data": [
+            {
+              "id": 9,
+              "name": "活动纪要",
+              "business_type": "article",
+              "status": 1,
+              "sort": 10,
+              "created_at": "2026-10-08 09:00:00",
+              "updated_at": "2026-10-08 09:00:00"
+            }
+          ]
+        },
+        "cost": "2.31ms",
+        "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
+      },
+      "source": "form"
+    },
+    {
+      "group": "公共标签",
+      "method": "POST",
+      "path": "/admin/v1/tag/create",
+      "title": "创建公共标签",
+      "description": "需要 tag:create 权限，同一业务类型内标签名称唯一",
+      "auth": "接口权限",
+      "parameters": [
+        {
+          "name": "name",
+          "location": "Body",
+          "type": "string",
+          "required": true,
+          "description": "标签名称，最多 100 字，同一业务类型内唯一",
+          "example": "活动纪要"
+        },
+        {
+          "name": "business_type",
+          "location": "Body",
+          "type": "string",
+          "required": true,
+          "description": "业务类型标识，以小写字母开头，仅含小写字母、数字和下划线，最多 40 个字符。article 表示文章标签",
+          "example": "article"
+        },
+        {
+          "name": "status",
+          "location": "Body",
+          "type": "integer",
+          "required": false,
+          "description": "状态，0=停用，1=启用，创建默认启用，更新省略时沿用原值",
+          "example": 1
+        },
+        {
+          "name": "sort",
+          "location": "Body",
+          "type": "integer",
+          "required": false,
+          "description": "排序权重，0 至 16777215，越大越靠前，更新省略时沿用原值",
+          "example": 10
+        }
+      ],
+      "requestBody": {
+        "name": "活动纪要",
+        "business_type": "article",
+        "status": 1,
+        "sort": 10
+      },
+      "responseExample": {
+        "code": 0,
+        "msg": "OK",
+        "data": {},
+        "cost": "2.31ms",
+        "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
+      },
+      "source": "form"
+    },
+    {
+      "group": "公共标签",
+      "method": "POST",
+      "path": "/admin/v1/tag/update",
+      "title": "更新公共标签",
+      "description": "需要 tag:update 权限，可修改名称、排序和启停状态，创建后业务类型固定",
+      "auth": "接口权限",
+      "parameters": [
+        {
+          "name": "id",
+          "location": "Body",
+          "type": "integer",
+          "required": true,
+          "description": "公共标签 ID",
+          "example": 9
+        },
+        {
+          "name": "name",
+          "location": "Body",
+          "type": "string",
+          "required": true,
+          "description": "标签名称，最多 100 字，同一业务类型内唯一",
+          "example": "活动纪要"
+        },
+        {
+          "name": "business_type",
+          "location": "Body",
+          "type": "string",
+          "required": false,
+          "description": "省略时沿用原业务类型，若传入则必须等于原值",
+          "example": "article"
+        },
+        {
+          "name": "status",
+          "location": "Body",
+          "type": "integer",
+          "required": false,
+          "description": "状态，0=停用，1=启用，创建默认启用，更新省略时沿用原值",
+          "example": 1
+        },
+        {
+          "name": "sort",
+          "location": "Body",
+          "type": "integer",
+          "required": false,
+          "description": "排序权重，0 至 16777215，越大越靠前，更新省略时沿用原值",
+          "example": 10
+        }
+      ],
+      "requestBody": {
+        "id": 9,
+        "name": "活动纪要",
+        "business_type": "article",
+        "status": 1,
+        "sort": 10
+      },
+      "responseExample": {
+        "code": 0,
+        "msg": "OK",
+        "data": {},
+        "cost": "2.31ms",
+        "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
+      },
+      "source": "form"
+    },
+    {
+      "group": "公共标签",
+      "method": "POST",
+      "path": "/admin/v1/tag/delete",
+      "title": "删除公共标签",
+      "description": "需要 tag:delete 权限，文章修订仍引用的标签可停用，删除会被拒绝",
+      "auth": "接口权限",
+      "parameters": [
+        {
+          "name": "id",
+          "location": "Body",
+          "type": "integer",
+          "required": true,
+          "description": "公共标签 ID",
+          "example": 9
+        }
+      ],
+      "requestBody": {
+        "id": 9
+      },
+      "responseExample": {
+        "code": 0,
+        "msg": "OK",
+        "data": {},
+        "cost": "2.31ms",
+        "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
+      },
+      "source": "form"
+    },
+    {
+      "group": "文章内容",
+      "method": "GET",
+      "path": "/admin/v1/article-tag/list",
+      "title": "文章标签列表",
+      "description": "需要 articleTag:list 权限，只查询文章标签，可按名称和状态筛选",
+      "auth": "接口权限",
+      "parameters": [
+        {
+          "name": "page",
+          "location": "Query",
+          "type": "integer",
+          "required": false,
+          "description": "页码，从 1 开始",
+          "example": 1
+        },
+        {
+          "name": "per_page",
+          "location": "Query",
+          "type": "integer",
+          "required": false,
+          "description": "每页条数，最大 200",
+          "example": 10
+        },
+        {
+          "name": "keyword",
+          "location": "Query",
+          "type": "string",
+          "required": false,
+          "description": "按名称模糊查询，最多 100 字",
+          "example": "活动"
+        },
+        {
+          "name": "status",
+          "location": "Query",
+          "type": "integer",
+          "required": false,
+          "description": "状态，0=停用，1=启用，省略时查询全部状态",
+          "example": 1
+        }
+      ],
+      "responseExample": {
+        "code": 0,
+        "msg": "OK",
+        "data": {
+          "total": 1,
+          "per_page": 10,
+          "current_page": 1,
+          "last_page": 1,
+          "data": [
+            {
+              "id": 9,
+              "name": "活动纪要",
+              "business_type": "article",
+              "status": 1,
+              "sort": 10,
+              "created_at": "2026-10-08 09:00:00",
+              "updated_at": "2026-10-08 09:00:00"
+            }
+          ]
+        },
+        "cost": "2.31ms",
+        "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
+      },
+      "source": "form"
+    },
+    {
+      "group": "文章内容",
+      "method": "POST",
+      "path": "/admin/v1/article-tag/create",
+      "title": "创建文章标签",
+      "description": "需要 articleTag:create 权限，由服务端固定写入 article 业务类型",
+      "auth": "接口权限",
+      "parameters": [
+        {
+          "name": "name",
+          "location": "Body",
+          "type": "string",
+          "required": true,
+          "description": "标签名称，最多 100 字，同一业务类型内唯一",
+          "example": "活动纪要"
+        },
+        {
+          "name": "status",
+          "location": "Body",
+          "type": "integer",
+          "required": false,
+          "description": "状态，0=停用，1=启用，创建默认启用，更新省略时沿用原值",
+          "example": 1
+        },
+        {
+          "name": "sort",
+          "location": "Body",
+          "type": "integer",
+          "required": false,
+          "description": "排序权重，0 至 16777215，越大越靠前，更新省略时沿用原值",
+          "example": 10
+        }
+      ],
+      "requestBody": {
+        "name": "活动纪要",
+        "status": 1,
+        "sort": 10
+      },
+      "responseExample": {
+        "code": 0,
+        "msg": "OK",
+        "data": {},
+        "cost": "2.31ms",
+        "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
+      },
+      "source": "form"
+    },
+    {
+      "group": "文章内容",
+      "method": "POST",
+      "path": "/admin/v1/article-tag/update",
+      "title": "更新文章标签",
+      "description": "需要 articleTag:update 权限，按标签 ID 和 article 类型定位记录",
+      "auth": "接口权限",
+      "parameters": [
+        {
+          "name": "id",
+          "location": "Body",
+          "type": "integer",
+          "required": true,
+          "description": "公共标签 ID",
+          "example": 9
+        },
+        {
+          "name": "name",
+          "location": "Body",
+          "type": "string",
+          "required": true,
+          "description": "标签名称，最多 100 字，同一业务类型内唯一",
+          "example": "活动纪要"
+        },
+        {
+          "name": "status",
+          "location": "Body",
+          "type": "integer",
+          "required": false,
+          "description": "状态，0=停用，1=启用，创建默认启用，更新省略时沿用原值",
+          "example": 1
+        },
+        {
+          "name": "sort",
+          "location": "Body",
+          "type": "integer",
+          "required": false,
+          "description": "排序权重，0 至 16777215，越大越靠前，更新省略时沿用原值",
+          "example": 10
+        }
+      ],
+      "requestBody": {
+        "id": 9,
+        "name": "活动纪要",
+        "status": 1,
+        "sort": 10
+      },
+      "responseExample": {
+        "code": 0,
+        "msg": "OK",
+        "data": {},
+        "cost": "2.31ms",
+        "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
+      },
+      "source": "form"
+    },
+    {
+      "group": "文章内容",
+      "method": "POST",
+      "path": "/admin/v1/article-tag/delete",
+      "title": "删除文章标签",
+      "description": "需要 articleTag:delete 权限，只能删除未被文章修订引用的文章标签",
+      "auth": "接口权限",
+      "parameters": [
+        {
+          "name": "id",
+          "location": "Body",
+          "type": "integer",
+          "required": true,
+          "description": "公共标签 ID",
+          "example": 9
+        }
+      ],
+      "requestBody": {
+        "id": 9
+      },
+      "responseExample": {
+        "code": 0,
+        "msg": "OK",
+        "data": {},
+        "cost": "2.31ms",
+        "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
+      },
+      "source": "form"
+    },
+    {
+      "group": "文章内容",
+      "method": "GET",
+      "path": "/admin/v1/article-category/list",
+      "title": "文章类目列表",
+      "description": "需要 articleCategory:list 权限，可按名称和启停状态分页查询",
+      "auth": "接口权限",
+      "parameters": [
+        {
+          "name": "page",
+          "location": "Query",
+          "type": "integer",
+          "required": false,
+          "description": "页码，从 1 开始",
+          "example": 1
+        },
+        {
+          "name": "per_page",
+          "location": "Query",
+          "type": "integer",
+          "required": false,
+          "description": "每页条数，最大 200",
+          "example": 10
+        },
+        {
+          "name": "keyword",
+          "location": "Query",
+          "type": "string",
+          "required": false,
+          "description": "按名称模糊查询，最多 100 字",
+          "example": "活动"
+        },
+        {
+          "name": "status",
+          "location": "Query",
+          "type": "integer",
+          "required": false,
+          "description": "状态，0=停用，1=启用，省略时查询全部状态",
+          "example": 1
+        }
+      ],
+      "responseExample": {
+        "code": 0,
+        "msg": "OK",
+        "data": {
+          "total": 1,
+          "per_page": 10,
+          "current_page": 1,
+          "last_page": 1,
+          "data": [
+            {
+              "id": 4,
+              "name": "活动",
+              "status": 1,
+              "sort": 10,
+              "created_at": "2026-10-08 09:00:00",
+              "updated_at": "2026-10-08 09:00:00"
+            }
+          ]
+        },
+        "cost": "2.31ms",
+        "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
+      },
+      "source": "form"
+    },
+    {
+      "group": "文章内容",
+      "method": "POST",
+      "path": "/admin/v1/article-category/create",
+      "title": "创建文章类目",
+      "description": "需要 articleCategory:create 权限，文章类目名称唯一",
+      "auth": "接口权限",
+      "parameters": [
+        {
+          "name": "name",
+          "location": "Body",
+          "type": "string",
+          "required": true,
+          "description": "文章类目名称，最多 100 字，类目名称唯一",
+          "example": "活动"
+        },
+        {
+          "name": "status",
+          "location": "Body",
+          "type": "integer",
+          "required": false,
+          "description": "状态，0=停用，1=启用，创建默认启用，更新省略时沿用原值",
+          "example": 1
+        },
+        {
+          "name": "sort",
+          "location": "Body",
+          "type": "integer",
+          "required": false,
+          "description": "排序权重，0 至 16777215，越大越靠前，更新省略时沿用原值",
+          "example": 10
+        }
+      ],
+      "requestBody": {
+        "name": "活动",
+        "status": 1,
+        "sort": 10
+      },
+      "responseExample": {
+        "code": 0,
+        "msg": "OK",
+        "data": {},
+        "cost": "2.31ms",
+        "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
+      },
+      "source": "form"
+    },
+    {
+      "group": "文章内容",
+      "method": "POST",
+      "path": "/admin/v1/article-category/update",
+      "title": "更新文章类目",
+      "description": "需要 articleCategory:update 权限，可修改名称、排序和启停状态，既有文章修订保留原名称",
+      "auth": "接口权限",
+      "parameters": [
+        {
+          "name": "id",
+          "location": "Body",
+          "type": "integer",
+          "required": true,
+          "description": "文章类目 ID",
+          "example": 4
+        },
+        {
+          "name": "name",
+          "location": "Body",
+          "type": "string",
+          "required": true,
+          "description": "文章类目名称，最多 100 字，类目名称唯一",
+          "example": "活动"
+        },
+        {
+          "name": "status",
+          "location": "Body",
+          "type": "integer",
+          "required": false,
+          "description": "状态，0=停用，1=启用，创建默认启用，更新省略时沿用原值",
+          "example": 1
+        },
+        {
+          "name": "sort",
+          "location": "Body",
+          "type": "integer",
+          "required": false,
+          "description": "排序权重，0 至 16777215，越大越靠前，更新省略时沿用原值",
+          "example": 10
+        }
+      ],
+      "requestBody": {
+        "id": 4,
+        "name": "活动",
+        "status": 1,
+        "sort": 10
+      },
+      "responseExample": {
+        "code": 0,
+        "msg": "OK",
+        "data": {},
+        "cost": "2.31ms",
+        "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
+      },
+      "source": "form"
+    },
+    {
+      "group": "文章内容",
+      "method": "POST",
+      "path": "/admin/v1/article-category/delete",
+      "title": "删除文章类目",
+      "description": "需要 articleCategory:delete 权限，文章修订仍引用的类目可停用，删除会被拒绝",
+      "auth": "接口权限",
+      "parameters": [
+        {
+          "name": "id",
+          "location": "Body",
+          "type": "integer",
+          "required": true,
+          "description": "文章类目 ID",
+          "example": 4
+        }
+      ],
+      "requestBody": {
+        "id": 4
+      },
+      "responseExample": {
+        "code": 0,
+        "msg": "OK",
+        "data": {},
+        "cost": "2.31ms",
+        "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
+      },
+      "source": "form"
+    },
+    {
+      "group": "基础探针",
+      "method": "GET",
+      "path": "/ping",
+      "title": "ping",
+      "description": "确认 HTTP 进程已经启动",
+      "auth": "公开",
+      "parameters": [],
+      "responseExample": "pong",
+      "responseKind": "text/plain",
       "source": "none"
     },
     {
@@ -27,17 +3560,25 @@
       "auth": "公开",
       "parameters": [],
       "responseExample": {
-        "code": 0,
-        "msg": "OK",
-        "data": {
-          "status": "ready",
-          "checks": {
-            "mysql": "ok",
-            "redis": "ok"
+        "ready": true,
+        "timestamp": "2026-09-16T10:20:30Z",
+        "dependencies": {
+          "mysql": {
+            "enabled": true,
+            "required": true,
+            "ready": true
+          },
+          "redis": {
+            "enabled": true,
+            "required": false,
+            "ready": true
+          },
+          "queue": {
+            "enabled": true,
+            "required": false,
+            "ready": true
           }
-        },
-        "cost": "2.31ms",
-        "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
+        }
       },
       "responseKind": "JSON",
       "source": "none"
@@ -289,7 +3830,7 @@
       "method": "POST",
       "path": "/admin/v1/auth/refresh",
       "title": "刷新 Token",
-      "description": "通过 HttpOnly refresh_token Cookie 刷新访问令牌；expires_at 为过期时间的 Unix 秒数",
+      "description": "通过 HttpOnly refresh_token Cookie 刷新访问令牌；expires_at 为过期时间的 Unix 秒数，previous_session_id 为可选的刷新前会话 ID",
       "auth": "Refresh Cookie",
       "parameters": [
         {
@@ -307,7 +3848,8 @@
         "data": {
           "access_token": "<access_token>",
           "token_type": "Bearer",
-          "expires_at": 1790812800
+          "expires_at": 1790812800,
+          "previous_session_id": "fc7d04ea-85b3-45f1-a533-98dd1db13bc0"
         },
         "cost": "2.31ms",
         "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
@@ -385,6 +3927,22 @@
           "required": false,
           "description": "每页条数，最大 200",
           "example": 10
+        },
+        {
+          "name": "sort_by",
+          "location": "Query",
+          "type": "string",
+          "required": false,
+          "description": "可排序字段：uid、token_expires、created_at",
+          "example": "uid"
+        },
+        {
+          "name": "sort_order",
+          "location": "Query",
+          "type": "integer",
+          "required": false,
+          "description": "排序方向，1=升序，2=降序",
+          "example": 1
         },
         {
           "name": "uid",
@@ -508,31 +4066,30 @@
       "auth": "Access Token",
       "parameters": [
         {
-          "name": "file",
+          "name": "files",
           "location": "Body",
           "type": "file",
           "required": true,
-          "description": "待上传文件",
+          "description": "图片文件，多张时重复提交 files",
           "example": "@avatar.png"
         }
       ],
       "requestBody": {
-        "file": "@avatar.png"
+        "files": "@avatar.png"
       },
       "responseExample": {
         "code": 0,
         "msg": "OK",
         "data": {
-          "id": 21,
-          "uuid": "a73d42cfe53b4d19b8d65470a1c5ad89",
-          "origin_name": "avatar.png",
-          "mime_type": "image/png",
-          "file_type": "image",
-          "size": 245760,
-          "is_public": 1,
-          "storage_driver": "local",
-          "folder_id": 0,
-          "created_at": "2026-09-16 10:20:30"
+          "result": [
+            {
+              "uuid": "a73d42cfe53b4d19b8d65470a1c5ad89",
+              "origin_name": "avatar.png",
+              "size": 245760,
+              "mime_type": "image/png",
+              "status": 3
+            }
+          ]
         },
         "cost": "2.31ms",
         "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
@@ -545,15 +4102,14 @@
       "method": "POST",
       "path": "/admin/v1/common/ws-ticket",
       "title": "生成 WebSocket 临时票据",
-      "description": "",
+      "description": "返回一次性 ticket，有效期 30 秒",
       "auth": "Access Token",
       "parameters": [],
       "responseExample": {
         "code": 0,
         "msg": "OK",
         "data": {
-          "ticket": "<one_time_ticket>",
-          "expires_in": 60
+          "ticket": "<one_time_ticket>"
         },
         "cost": "2.31ms",
         "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
@@ -578,13 +4134,7 @@
           "example": "<one_time_ticket>"
         }
       ],
-      "responseExample": {
-        "type": "connected",
-        "request_id": "req_01J8WS",
-        "data": {
-          "uid": 1
-        }
-      },
+      "responseExample": "HTTP/1.1 101 Switching Protocols",
       "source": "form"
     },
     {
@@ -599,20 +4149,28 @@
         "code": 0,
         "msg": "OK",
         "data": {
-          "id": 1,
+          "id": 10000,
           "username": "zhangsan",
           "nickname": "张三",
           "phone_number": "138****8000",
           "email": "z***@example.com",
           "status": 1,
           "status_name": "启用",
-          "dept_ids": [
-            1
+          "dept_id": 3,
+          "departments": [
+            {
+              "id": 3,
+              "name": "运营部",
+              "pid": 1
+            }
           ],
-          "role_ids": [
-            1
+          "role_list": [],
+          "created_at": "2026-09-16 10:20:30",
+          "effective_role_ids": [
+            2
           ],
-          "created_at": "2026-09-16 10:20:30"
+          "can_bind_direct_roles": true,
+          "can_bind_department_roles": true
         },
         "cost": "2.31ms",
         "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
@@ -632,44 +4190,24 @@
         "code": 0,
         "msg": "OK",
         "data": {
-          "user": {
-            "id": 1,
-            "username": "zhangsan",
-            "nickname": "张三",
-            "phone_number": "138****8000",
-            "email": "z***@example.com",
-            "status": 1,
-            "status_name": "启用",
-            "dept_ids": [
-              1
-            ],
-            "role_ids": [
-              1
-            ],
-            "created_at": "2026-09-16 10:20:30"
-          },
-          "roles": [
-            "operator"
-          ],
-          "menus": [
+          "result": [
             {
               "id": 10,
               "title": "产品管理",
               "name": "Product",
-              "code": "product",
-              "path": "/product",
               "type": 2,
+              "pid": 0,
+              "code": "",
+              "path": "/business/product",
+              "full_path": "/business/product",
+              "component_key": "product:index",
+              "animate_enter": "fadeIn",
+              "animate_leave": "fadeOut",
+              "animate_duration": 0.3,
               "status": 1,
-              "is_show": 1,
-              "api_list": [
-                12,
-                13
-              ]
+              "is_auth": 1,
+              "is_show": 1
             }
-          ],
-          "permissions": [
-            "product:list",
-            "product:create"
           ]
         },
         "cost": "2.31ms",
@@ -783,10 +4321,10 @@
         {
           "name": "purpose",
           "location": "Body",
-          "type": "string",
+          "type": "integer",
           "required": true,
-          "description": "phone=换号，password=改密",
-          "example": "phone"
+          "description": "验证码用途，1=换绑手机号，2=修改密码",
+          "example": 1
         },
         {
           "name": "country_code",
@@ -814,7 +4352,7 @@
         }
       ],
       "requestBody": {
-        "purpose": "phone",
+        "purpose": 1,
         "country_code": "86",
         "phone_number": "13900139000",
         "current_password": "OldPassword123!"
@@ -954,6 +4492,22 @@
           "example": 10
         },
         {
+          "name": "sort_by",
+          "location": "Query",
+          "type": "string",
+          "required": false,
+          "description": "可排序字段：due_at",
+          "example": "due_at"
+        },
+        {
+          "name": "sort_order",
+          "location": "Query",
+          "type": "integer",
+          "required": false,
+          "description": "排序方向，1=升序，2=降序",
+          "example": 1
+        },
+        {
           "name": "keyword",
           "location": "Query",
           "type": "string",
@@ -964,18 +4518,34 @@
         {
           "name": "status",
           "location": "Query",
+          "type": "integer",
+          "required": false,
+          "description": "待办状态，1=待处理，2=处理中，3=已完成，5=已取消",
+          "example": 1
+        },
+        {
+          "name": "priority",
+          "location": "Query",
+          "type": "integer",
+          "required": false,
+          "description": "优先级，1=低，2=普通，3=高，4=紧急",
+          "example": 3
+        },
+        {
+          "name": "source_type",
+          "location": "Query",
           "type": "string",
           "required": false,
-          "description": "状态：pending/processing/completed/canceled",
-          "example": "pending"
+          "description": "业务来源编码",
+          "example": "manual"
         },
         {
           "name": "due_scope",
           "location": "Query",
-          "type": "string",
+          "type": "integer",
           "required": false,
-          "description": "截止范围：overdue/today/upcoming/no_due",
-          "example": "today"
+          "description": "截止范围，1=已逾期，2=今天到期，3=明天及以后到期，4=无截止时间",
+          "example": 2
         },
         {
           "name": "group_id",
@@ -1000,8 +4570,8 @@
               "group_id": 3,
               "title": "核对订单",
               "description": "今天完成",
-              "priority": "normal",
-              "status": "pending",
+              "priority": 2,
+              "status": 1,
               "source_type": "manual",
               "due_at": "2026-09-24 18:00:00",
               "can_edit": true,
@@ -1133,10 +4703,10 @@
         {
           "name": "priority",
           "location": "Body",
-          "type": "string",
+          "type": "integer",
           "required": false,
-          "description": "优先级：low/normal/high/urgent",
-          "example": "normal"
+          "description": "优先级，1=低，2=普通，3=高，4=紧急",
+          "example": 2
         },
         {
           "name": "due_at",
@@ -1158,7 +4728,7 @@
       "requestBody": {
         "title": "核对订单",
         "description": "今天完成",
-        "priority": "normal",
+        "priority": 2,
         "due_at": "2026-09-24 18:00:00",
         "group_id": 3
       },
@@ -1170,8 +4740,8 @@
           "group_id": 3,
           "title": "核对订单",
           "description": "今天完成",
-          "priority": "normal",
-          "status": "pending",
+          "priority": 2,
+          "status": 1,
           "source_type": "manual",
           "due_at": "2026-09-24 18:00:00",
           "can_edit": true,
@@ -1210,10 +4780,10 @@
         {
           "name": "priority",
           "location": "Body",
-          "type": "string",
+          "type": "integer",
           "required": false,
-          "description": "优先级：low/normal/high/urgent",
-          "example": "high"
+          "description": "优先级，1=低，2=普通，3=高，4=紧急",
+          "example": 3
         },
         {
           "name": "due_at",
@@ -1235,7 +4805,7 @@
       "requestBody": {
         "id": 12,
         "title": "核对订单",
-        "priority": "high",
+        "priority": 3,
         "due_at": "2026-09-24 18:00:00",
         "group_id": 3
       },
@@ -1247,8 +4817,8 @@
           "group_id": 3,
           "title": "核对订单",
           "description": "今天完成",
-          "priority": "high",
-          "status": "pending",
+          "priority": 3,
+          "status": 1,
           "source_type": "manual",
           "due_at": "2026-09-24 18:00:00",
           "can_edit": true,
@@ -1279,15 +4849,15 @@
         {
           "name": "status",
           "location": "Body",
-          "type": "string",
+          "type": "integer",
           "required": true,
-          "description": "状态：pending/processing/completed/canceled",
-          "example": "processing"
+          "description": "待办状态，1=待处理，2=处理中，3=已完成，5=已取消",
+          "example": 2
         }
       ],
       "requestBody": {
         "id": 12,
-        "status": "processing"
+        "status": 2
       },
       "responseExample": {
         "code": 0,
@@ -1297,8 +4867,8 @@
           "group_id": 3,
           "title": "核对订单",
           "description": "今天完成",
-          "priority": "normal",
-          "status": "processing",
+          "priority": 2,
+          "status": 2,
           "source_type": "manual",
           "due_at": "2026-09-24 18:00:00",
           "can_edit": true,
@@ -1478,8 +5048,8 @@
           "group_id": 3,
           "title": "核对订单",
           "description": "今天完成",
-          "priority": "normal",
-          "status": "pending",
+          "priority": 2,
+          "status": 1,
           "source_type": "manual",
           "due_at": "2026-09-24 18:00:00",
           "can_edit": true,
@@ -1555,10 +5125,34 @@
         "code": 0,
         "msg": "OK",
         "data": {
-          "user_total": 128,
-          "today_login_total": 42,
-          "file_total": 386,
-          "task_running_total": 3
+          "metrics": [
+            {
+              "key": 1,
+              "title": "活跃用户",
+              "value": 42,
+              "type": "success"
+            },
+            {
+              "key": 2,
+              "title": "请求总量",
+              "value": 1462,
+              "type": "success"
+            },
+            {
+              "key": 3,
+              "title": "异常告警",
+              "value": 2,
+              "type": "danger"
+            },
+            {
+              "key": 4,
+              "title": "任务完成率",
+              "value": 98.5,
+              "suffix": "%",
+              "type": "primary"
+            }
+          ],
+          "activities": []
         },
         "cost": "2.31ms",
         "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
@@ -1575,30 +5169,70 @@
       "auth": "接口权限",
       "parameters": [
         {
-          "name": "range",
+          "name": "start_date",
           "location": "Query",
           "type": "string",
           "required": false,
-          "description": "统计范围",
-          "example": "7d"
+          "description": "开始日期，YYYY-MM-DD",
+          "example": "2026-09-15"
+        },
+        {
+          "name": "end_date",
+          "location": "Query",
+          "type": "string",
+          "required": false,
+          "description": "结束日期，YYYY-MM-DD",
+          "example": "2026-09-16"
         }
       ],
       "responseExample": {
         "code": 0,
         "msg": "OK",
         "data": {
-          "dates": [
-            "09-15",
-            "09-16"
-          ],
-          "login_counts": [
-            36,
-            42
-          ],
-          "request_counts": [
-            1280,
-            1462
-          ]
+          "window_days": 2,
+          "window_start": "2026-09-15",
+          "window_end": "2026-09-16T23:59:59+08:00",
+          "errors": {
+            "total": 3,
+            "categories": [
+              {
+                "key": 1,
+                "title": "HTTP 4xx",
+                "count": 2
+              },
+              {
+                "key": 2,
+                "title": "HTTP 5xx",
+                "count": 1
+              },
+              {
+                "key": 3,
+                "title": "业务失败",
+                "count": 1
+              }
+            ]
+          },
+          "summary": {
+            "total_requests": 2742,
+            "total_errors": 3,
+            "total_logins": 78
+          },
+          "trend": {
+            "days": [
+              {
+                "date": "2026-09-15",
+                "login_count": 36,
+                "request_count": 1280,
+                "error_count": 1
+              },
+              {
+                "date": "2026-09-16",
+                "login_count": 42,
+                "request_count": 1462,
+                "error_count": 2
+              }
+            ]
+          }
         },
         "cost": "2.31ms",
         "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
@@ -1663,6 +5297,8 @@
               "id": 31,
               "request_id": "req_01J8ABCD",
               "method": "POST",
+              "request_kind": 1,
+              "execution_time_scope": 1,
               "base_url": "/admin/v1/product/update",
               "operation_name": "更新产品",
               "operator_account": "zhangsan",
@@ -1702,6 +5338,22 @@
           "required": false,
           "description": "每页条数，最大 200",
           "example": 10
+        },
+        {
+          "name": "sort_by",
+          "location": "Query",
+          "type": "string",
+          "required": false,
+          "description": "可排序字段：id、username、nickname、created_at、updated_at",
+          "example": "id"
+        },
+        {
+          "name": "sort_order",
+          "location": "Query",
+          "type": "integer",
+          "required": false,
+          "description": "排序方向，1=升序，2=降序",
+          "example": 1
         },
         {
           "name": "username",
@@ -1746,20 +5398,32 @@
           "last_page": 1,
           "data": [
             {
-              "id": 1,
+              "id": 10000,
               "username": "zhangsan",
               "nickname": "张三",
               "phone_number": "138****8000",
               "email": "z***@example.com",
               "status": 1,
               "status_name": "启用",
-              "dept_ids": [
-                1
+              "dept_id": 0,
+              "departments": [
+                {
+                  "id": 3,
+                  "name": "运营部",
+                  "pid": 1
+                }
               ],
-              "role_ids": [
-                1
-              ],
-              "created_at": "2026-09-16 10:20:30"
+              "role_list": [],
+              "created_at": "2026-09-16 10:20:30",
+              "positions": [
+                {
+                  "dept_id": 3,
+                  "dept_name": "运营部",
+                  "position_id": 7,
+                  "position_name": "内容编辑",
+                  "status": 1
+                }
+              ]
             }
           ]
         },
@@ -1791,7 +5455,7 @@
         "data": {
           "result": [
             {
-              "id": 1,
+              "id": 10000,
               "name": "示例选项"
             }
           ]
@@ -1822,19 +5486,22 @@
         "code": 0,
         "msg": "OK",
         "data": {
-          "id": 1,
+          "id": 10000,
           "username": "zhangsan",
           "nickname": "张三",
           "phone_number": "138****8000",
           "email": "z***@example.com",
           "status": 1,
           "status_name": "启用",
-          "dept_ids": [
-            1
+          "dept_id": 0,
+          "departments": [
+            {
+              "id": 3,
+              "name": "运营部",
+              "pid": 1
+            }
           ],
-          "role_ids": [
-            1
-          ],
+          "role_list": [],
           "created_at": "2026-09-16 10:20:30"
         },
         "cost": "2.31ms",
@@ -2052,7 +5719,7 @@
           "location": "Body",
           "type": "integer",
           "required": false,
-          "description": "超级管理员标记：0=否，1=是；受服务端权限限制",
+          "description": "超级管理员身份，0=否，1=拥有全部管理功能和部门数据权限。默认账号 ID 1 的身份固定为 1",
           "example": 0
         },
         {
@@ -2137,24 +5804,126 @@
           "location": "Body",
           "type": "integer",
           "required": true,
-          "description": "用户 ID",
-          "example": 1
+          "description": "管理员 ID，默认账号 ID 1 的角色绑定不可修改",
+          "example": 10000
         },
         {
           "name": "role_ids",
           "location": "Body",
           "type": "integer[]",
           "required": true,
-          "description": "角色 ID 列表",
+          "description": "直接绑定的角色 ID 列表。传 [] 清空直接绑定，保留部门和岗位继承角色。漏传或传 null 会报参数错误",
+          "example": []
+        }
+      ],
+      "requestBody": {
+        "user_id": 10000,
+        "role_ids": []
+      },
+      "responseExample": {
+        "code": 0,
+        "msg": "OK",
+        "data": {},
+        "cost": "2.31ms",
+        "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
+      },
+      "source": "form"
+    },
+    {
+      "group": "管理员",
+      "method": "GET",
+      "path": "/admin/v1/admin-user/positions",
+      "title": "管理员任岗详情",
+      "description": "",
+      "auth": "接口权限",
+      "parameters": [
+        {
+          "name": "user_id",
+          "location": "Query",
+          "type": "integer",
+          "required": true,
+          "description": "待查看岗位的管理员 ID",
+          "example": 10000
+        }
+      ],
+      "responseExample": {
+        "code": 0,
+        "msg": "OK",
+        "data": {
+          "direct_roles": [],
+          "departments": [
+            {
+              "dept_id": 3,
+              "dept_name": "运营部",
+              "department_roles": [],
+              "positions": [
+                {
+                  "id": 7,
+                  "code": "content_editor",
+                  "name": "内容编辑",
+                  "status": 1,
+                  "has_roles": true,
+                  "roles": [
+                    {
+                      "id": 2,
+                      "name": "运营管理员",
+                      "code": "operator",
+                      "status": 1
+                    }
+                  ]
+                }
+              ],
+              "can_assign_positions": true,
+              "can_assign_role_positions": true
+            }
+          ],
+          "can_assign_role_positions": true
+        },
+        "cost": "2.31ms",
+        "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
+      },
+      "source": "form"
+    },
+    {
+      "group": "管理员",
+      "method": "POST",
+      "path": "/admin/v1/admin-user/bind-position",
+      "title": "分配管理员岗位",
+      "description": "",
+      "auth": "接口权限",
+      "parameters": [
+        {
+          "name": "user_id",
+          "location": "Body",
+          "type": "integer",
+          "required": true,
+          "description": "管理员 ID",
+          "example": 10000
+        },
+        {
+          "name": "dept_id",
+          "location": "Body",
+          "type": "integer",
+          "required": true,
+          "description": "该人员所属部门 ID",
+          "example": 3
+        },
+        {
+          "name": "position_ids",
+          "location": "Body",
+          "type": "integer[]",
+          "required": true,
+          "description": "该部门内的岗位集合，传 [] 解除该部门全部任岗",
           "example": [
-            2
+            7
           ]
         }
       ],
       "requestBody": {
-        "user_id": 1,
-        "role_ids": [
-          2
+        "user_id": 10000,
+        "dept_id": 3,
+        "position_ids": [
+          7
         ]
       },
       "responseExample": {
@@ -2191,19 +5960,43 @@
           "example": 10
         },
         {
+          "name": "sort_by",
+          "location": "Query",
+          "type": "string",
+          "required": false,
+          "description": "可排序字段：code、route、method、sort",
+          "example": "code"
+        },
+        {
+          "name": "sort_order",
+          "location": "Query",
+          "type": "integer",
+          "required": false,
+          "description": "排序方向，1=升序，2=降序",
+          "example": 1
+        },
+        {
+          "name": "Accept-Language",
+          "location": "Header",
+          "type": "string",
+          "required": false,
+          "description": "name 和 description 使用请求语言，name_zh_cn 和 description_zh_cn 始终提供可编辑的中文原文",
+          "example": "en-US"
+        },
+        {
           "name": "keyword",
           "location": "Query",
           "type": "string",
           "required": false,
           "description": "名称或路由关键词",
-          "example": "product"
+          "example": "permission"
         },
         {
           "name": "method",
           "location": "Query",
           "type": "string",
           "required": false,
-          "description": "HTTP 方法",
+          "description": "按接口声明的方法筛选。ANY 表示同一路径支持全部方法",
           "example": "GET"
         },
         {
@@ -2211,15 +6004,15 @@
           "location": "Query",
           "type": "integer",
           "required": false,
-          "description": "鉴权模式",
-          "example": 1
+          "description": "接口鉴权，0=不校验访问令牌（端点可另验刷新 Cookie 或 WebSocket 票据），1=仅校验访问令牌，2=校验访问令牌及接口权限",
+          "example": 2
         },
         {
           "name": "is_effective",
           "location": "Query",
           "type": "integer",
           "required": false,
-          "description": "是否已授权：0=否，1=是",
+          "description": "接口是否有效：0=否，1=是",
           "example": 1
         }
       ],
@@ -2234,10 +6027,14 @@
           "data": [
             {
               "id": 12,
-              "name": "产品列表",
+              "name": "API Permission List",
+              "description": "List API permissions",
+              "name_zh_cn": "接口列表",
+              "description_zh_cn": "获取接口权限列表",
               "method": "GET",
-              "route": "/admin/v1/product/list",
-              "is_auth": 1,
+              "route": "/admin/v1/permission/list",
+              "is_auth": 2,
+              "is_auth_name": "校验访问令牌及接口权限",
               "is_effective": 1,
               "sort": 100
             }
@@ -2257,12 +6054,28 @@
       "auth": "接口权限",
       "parameters": [
         {
+          "name": "page",
+          "location": "Query",
+          "type": "integer",
+          "required": false,
+          "description": "页码，从 1 开始，每页最多 200 条",
+          "example": 1
+        },
+        {
           "name": "keyword",
           "location": "Query",
           "type": "string",
           "required": false,
-          "description": "远程搜索关键词",
-          "example": ""
+          "description": "按接口名称、路径或编码筛选",
+          "example": "菜单"
+        },
+        {
+          "name": "is_auth",
+          "location": "Query",
+          "type": "integer",
+          "required": false,
+          "description": "接口鉴权，0=不校验访问令牌（端点可另验刷新 Cookie 或 WebSocket 票据），1=仅校验访问令牌，2=校验访问令牌及接口权限",
+          "example": 2
         }
       ],
       "responseExample": {
@@ -2272,7 +6085,10 @@
           "result": [
             {
               "id": 12,
-              "name": "产品列表"
+              "name": "菜单列表",
+              "code": "menu_list",
+              "method": "GET",
+              "route": "/admin/v1/menu/list"
             }
           ]
         },
@@ -2302,16 +6118,16 @@
           "location": "Body",
           "type": "string",
           "required": true,
-          "description": "接口名称，最长 60 字符",
-          "example": "产品列表"
+          "description": "接口名称的中文原文，编辑时取列表的 name_zh_cn，最长 60 字符",
+          "example": "接口列表"
         },
         {
           "name": "description",
           "location": "Body",
           "type": "string",
           "required": false,
-          "description": "接口说明",
-          "example": "查询产品分页列表"
+          "description": "接口说明的中文原文，编辑时取列表的 description_zh_cn，可为空",
+          "example": "获取接口权限列表"
         },
         {
           "name": "sort",
@@ -2324,8 +6140,8 @@
       ],
       "requestBody": {
         "id": 1,
-        "name": "产品列表",
-        "description": "查询产品分页列表",
+        "name": "接口列表",
+        "description": "获取接口权限列表",
         "sort": 100
       },
       "responseExample": {
@@ -2729,8 +6545,8 @@
           "location": "Body",
           "type": "number",
           "required": false,
-          "description": "动画持续时间",
-          "example": 0
+          "description": "动画持续时间（秒，0-99999999，保存2位小数）",
+          "example": 1.5
         }
       ],
       "requestBody": {
@@ -2760,7 +6576,7 @@
         "description": "",
         "animate_enter": "",
         "animate_leave": "",
-        "animate_duration": 0
+        "animate_duration": 1.5
       },
       "responseExample": {
         "code": 0,
@@ -2841,6 +6657,22 @@
           "required": false,
           "description": "每页条数，最大 200",
           "example": 10
+        },
+        {
+          "name": "sort_by",
+          "location": "Query",
+          "type": "string",
+          "required": false,
+          "description": "可排序字段：id、name、code、sort、created_at、updated_at",
+          "example": "id"
+        },
+        {
+          "name": "sort_order",
+          "location": "Query",
+          "type": "integer",
+          "required": false,
+          "description": "排序方向，1=升序，2=降序",
+          "example": 1
         },
         {
           "name": "name",
@@ -3192,6 +7024,420 @@
     {
       "group": "组织角色",
       "method": "GET",
+      "path": "/admin/v1/position/list",
+      "title": "岗位列表",
+      "description": "",
+      "auth": "接口权限",
+      "parameters": [
+        {
+          "name": "page",
+          "location": "Query",
+          "type": "integer",
+          "required": false,
+          "description": "页码，从 1 开始",
+          "example": 1
+        },
+        {
+          "name": "per_page",
+          "location": "Query",
+          "type": "integer",
+          "required": false,
+          "description": "每页条数，最大 200",
+          "example": 10
+        },
+        {
+          "name": "keyword",
+          "location": "Query",
+          "type": "string",
+          "required": false,
+          "description": "岗位名称或编码关键词",
+          "example": "编辑"
+        },
+        {
+          "name": "status",
+          "location": "Query",
+          "type": "integer",
+          "required": false,
+          "description": "岗位状态，0=停用，1=启用",
+          "example": 1
+        }
+      ],
+      "responseExample": {
+        "code": 0,
+        "msg": "OK",
+        "data": {
+          "total": 1,
+          "per_page": 10,
+          "current_page": 1,
+          "last_page": 1,
+          "data": [
+            {
+              "id": 7,
+              "code": "content_editor",
+              "name": "内容编辑",
+              "status": 1,
+              "sort": 10,
+              "remark": "维护部门文章"
+            }
+          ]
+        },
+        "cost": "2.31ms",
+        "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
+      },
+      "source": "form"
+    },
+    {
+      "group": "组织角色",
+      "method": "GET",
+      "path": "/admin/v1/position/detail",
+      "title": "岗位详情",
+      "description": "",
+      "auth": "接口权限",
+      "parameters": [
+        {
+          "name": "id",
+          "location": "Query",
+          "type": "integer",
+          "required": true,
+          "description": "资源 ID",
+          "example": 1
+        },
+        {
+          "name": "preview_roles",
+          "location": "Query",
+          "type": "integer",
+          "required": false,
+          "description": "1=预览拟选角色权限，0=查看已保存配置",
+          "example": 1
+        },
+        {
+          "name": "role_ids",
+          "location": "Query",
+          "type": "integer[]",
+          "required": false,
+          "description": "拟选角色 ID，使用重复的 role_ids 查询参数",
+          "example": [
+            2,
+            3
+          ],
+          "queryEncoding": "repeat"
+        }
+      ],
+      "responseExample": {
+        "code": 0,
+        "msg": "OK",
+        "data": {
+          "id": 7,
+          "code": "content_editor",
+          "name": "内容编辑",
+          "status": 1,
+          "sort": 10,
+          "remark": "维护部门文章",
+          "assigned_user_count": 8,
+          "role_ids": [
+            2
+          ],
+          "roles": [
+            {
+              "id": 2,
+              "name": "运营管理员",
+              "code": "operator",
+              "status": 1,
+              "data_scope": 3,
+              "departments": [],
+              "menus": [
+                {
+                  "id": 12,
+                  "code": "product:list",
+                  "title": "查看产品",
+                  "type": 3,
+                  "status": 1
+                }
+              ]
+            }
+          ],
+          "preview_roles": [
+            {
+              "id": 2,
+              "name": "运营管理员",
+              "code": "operator",
+              "status": 1,
+              "data_scope": 3,
+              "departments": [],
+              "menus": [
+                {
+                  "id": 12,
+                  "code": "product:list",
+                  "title": "查看产品",
+                  "type": 3,
+                  "status": 1
+                }
+              ]
+            }
+          ]
+        },
+        "cost": "2.31ms",
+        "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
+      },
+      "source": "form"
+    },
+    {
+      "group": "组织角色",
+      "method": "GET",
+      "path": "/admin/v1/position/options",
+      "title": "岗位选项",
+      "description": "",
+      "auth": "接口权限",
+      "parameters": [
+        {
+          "name": "keyword",
+          "location": "Query",
+          "type": "string",
+          "required": false,
+          "description": "启用岗位名称或编码关键词",
+          "example": "编辑"
+        }
+      ],
+      "responseExample": {
+        "code": 0,
+        "msg": "OK",
+        "data": {
+          "result": [
+            {
+              "id": 7,
+              "code": "content_editor",
+              "name": "内容编辑",
+              "status": 1,
+              "has_roles": true,
+              "roles": [
+                {
+                  "id": 2,
+                  "name": "运营管理员",
+                  "code": "operator",
+                  "status": 1
+                }
+              ]
+            }
+          ]
+        },
+        "cost": "2.31ms",
+        "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
+      },
+      "source": "form"
+    },
+    {
+      "group": "组织角色",
+      "method": "POST",
+      "path": "/admin/v1/position/create",
+      "title": "新增岗位",
+      "description": "",
+      "auth": "接口权限",
+      "parameters": [
+        {
+          "name": "code",
+          "location": "Body",
+          "type": "string",
+          "required": true,
+          "description": "岗位唯一编码，最长 60 字符",
+          "example": "content_editor"
+        },
+        {
+          "name": "name",
+          "location": "Body",
+          "type": "string",
+          "required": true,
+          "description": "岗位名称，最长 60 字符",
+          "example": "内容编辑"
+        },
+        {
+          "name": "status",
+          "location": "Body",
+          "type": "integer",
+          "required": false,
+          "description": "岗位状态，0=停用，1=启用",
+          "example": 1
+        },
+        {
+          "name": "sort",
+          "location": "Body",
+          "type": "integer",
+          "required": false,
+          "description": "排序权重，数值大者优先",
+          "example": 10
+        },
+        {
+          "name": "remark",
+          "location": "Body",
+          "type": "string",
+          "required": false,
+          "description": "岗位说明，最长 255 字符",
+          "example": "维护部门文章"
+        }
+      ],
+      "requestBody": {
+        "code": "content_editor",
+        "name": "内容编辑",
+        "status": 1,
+        "sort": 10,
+        "remark": "维护部门文章"
+      },
+      "responseExample": {
+        "code": 0,
+        "msg": "OK",
+        "data": {},
+        "cost": "2.31ms",
+        "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
+      },
+      "source": "form"
+    },
+    {
+      "group": "组织角色",
+      "method": "POST",
+      "path": "/admin/v1/position/update",
+      "title": "更新岗位",
+      "description": "",
+      "auth": "接口权限",
+      "parameters": [
+        {
+          "name": "id",
+          "location": "Body",
+          "type": "integer",
+          "required": true,
+          "description": "资源 ID",
+          "example": 1
+        },
+        {
+          "name": "code",
+          "location": "Body",
+          "type": "string",
+          "required": true,
+          "description": "岗位唯一编码，最长 60 字符",
+          "example": "content_editor"
+        },
+        {
+          "name": "name",
+          "location": "Body",
+          "type": "string",
+          "required": true,
+          "description": "岗位名称，最长 60 字符",
+          "example": "内容编辑"
+        },
+        {
+          "name": "status",
+          "location": "Body",
+          "type": "integer",
+          "required": false,
+          "description": "岗位状态，0=停用，1=启用",
+          "example": 1
+        },
+        {
+          "name": "sort",
+          "location": "Body",
+          "type": "integer",
+          "required": false,
+          "description": "排序权重，数值大者优先",
+          "example": 10
+        },
+        {
+          "name": "remark",
+          "location": "Body",
+          "type": "string",
+          "required": false,
+          "description": "岗位说明，最长 255 字符",
+          "example": "维护部门文章"
+        }
+      ],
+      "requestBody": {
+        "id": 1,
+        "code": "content_editor",
+        "name": "内容编辑",
+        "status": 1,
+        "sort": 10,
+        "remark": "维护部门文章"
+      },
+      "responseExample": {
+        "code": 0,
+        "msg": "OK",
+        "data": {},
+        "cost": "2.31ms",
+        "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
+      },
+      "source": "form"
+    },
+    {
+      "group": "组织角色",
+      "method": "POST",
+      "path": "/admin/v1/position/delete",
+      "title": "删除岗位",
+      "description": "",
+      "auth": "接口权限",
+      "parameters": [
+        {
+          "name": "id",
+          "location": "Body",
+          "type": "integer",
+          "required": true,
+          "description": "资源 ID",
+          "example": 1
+        }
+      ],
+      "requestBody": {
+        "id": 1
+      },
+      "responseExample": {
+        "code": 0,
+        "msg": "OK",
+        "data": {},
+        "cost": "2.31ms",
+        "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
+      },
+      "source": "form"
+    },
+    {
+      "group": "组织角色",
+      "method": "POST",
+      "path": "/admin/v1/position/bind-role",
+      "title": "岗位绑定角色",
+      "description": "",
+      "auth": "接口权限",
+      "parameters": [
+        {
+          "name": "position_id",
+          "location": "Body",
+          "type": "integer",
+          "required": true,
+          "description": "岗位 ID",
+          "example": 7
+        },
+        {
+          "name": "role_ids",
+          "location": "Body",
+          "type": "integer[]",
+          "required": true,
+          "description": "岗位授予的角色，传 [] 清空",
+          "example": [
+            2
+          ]
+        }
+      ],
+      "requestBody": {
+        "position_id": 7,
+        "role_ids": [
+          2
+        ]
+      },
+      "responseExample": {
+        "code": 0,
+        "msg": "OK",
+        "data": {},
+        "cost": "2.31ms",
+        "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
+      },
+      "source": "form"
+    },
+    {
+      "group": "组织角色",
+      "method": "GET",
       "path": "/admin/v1/department/list",
       "title": "部门列表",
       "description": "",
@@ -3413,7 +7659,7 @@
       "method": "POST",
       "path": "/admin/v1/department/delete",
       "title": "删除部门",
-      "description": "",
+      "description": "流转中或退回补充的工单仍引用该部门时拒绝删除",
       "auth": "接口权限",
       "parameters": [
         {
@@ -3502,6 +7748,22 @@
           "required": false,
           "description": "每页条数，最大 200",
           "example": 10
+        },
+        {
+          "name": "sort_by",
+          "location": "Query",
+          "type": "string",
+          "required": false,
+          "description": "可排序字段：id、name、price、created_at",
+          "example": "id"
+        },
+        {
+          "name": "sort_order",
+          "location": "Query",
+          "type": "integer",
+          "required": false,
+          "description": "排序方向，1=升序，2=降序",
+          "example": 1
         },
         {
           "name": "name",
@@ -3776,6 +8038,22 @@
           "example": 10
         },
         {
+          "name": "sort_by",
+          "location": "Query",
+          "type": "string",
+          "required": false,
+          "description": "可排序字段：id、config_key、group_code、sort、updated_at",
+          "example": "id"
+        },
+        {
+          "name": "sort_order",
+          "location": "Query",
+          "type": "integer",
+          "required": false,
+          "description": "排序方向，1=升序，2=降序",
+          "example": 1
+        },
+        {
           "name": "config_key",
           "location": "Query",
           "type": "string",
@@ -3802,10 +8080,10 @@
         {
           "name": "value_type",
           "location": "Query",
-          "type": "string",
+          "type": "integer",
           "required": false,
-          "description": "值类型：string/number/bool/json",
-          "example": "string"
+          "description": "配置值类型，1=文本，2=数字，3=布尔，4=JSON",
+          "example": 1
         },
         {
           "name": "status",
@@ -3830,7 +8108,7 @@
               "config_key": "system.name",
               "config_name": "系统名称",
               "config_value": "Gin Layout",
-              "value_type": "string",
+              "value_type": 1,
               "group_code": "base",
               "status": 1
             }
@@ -3866,7 +8144,7 @@
           "config_key": "system.name",
           "config_name": "系统名称",
           "config_value": "Gin Layout",
-          "value_type": "string",
+          "value_type": 1,
           "group_code": "base",
           "status": 1
         },
@@ -3941,10 +8219,10 @@
         {
           "name": "value_type",
           "location": "Body",
-          "type": "string",
+          "type": "integer",
           "required": true,
-          "description": "值类型：string/number/bool/json",
-          "example": "string"
+          "description": "配置值类型，1=文本，2=数字，3=布尔，4=JSON",
+          "example": 1
         },
         {
           "name": "group_code",
@@ -3970,7 +8248,7 @@
           "en-US": "System name"
         },
         "config_value": "Gin Layout",
-        "value_type": "string",
+        "value_type": 1,
         "group_code": "base",
         "status": 1
       },
@@ -4029,10 +8307,10 @@
         {
           "name": "value_type",
           "location": "Body",
-          "type": "string",
+          "type": "integer",
           "required": true,
-          "description": "值类型：string=文本，number=数字，bool=布尔，json=JSON",
-          "example": "string"
+          "description": "配置值类型，1=文本，2=数字，3=布尔，4=JSON",
+          "example": 1
         },
         {
           "name": "group_code",
@@ -4099,7 +8377,7 @@
           "en-US": "System name"
         },
         "config_value": "Gin Layout",
-        "value_type": "string",
+        "value_type": 1,
         "group_code": "base",
         "is_sensitive": 0,
         "is_visible": 1,
@@ -4189,12 +8467,28 @@
           "example": 10
         },
         {
+          "name": "sort_by",
+          "location": "Query",
+          "type": "string",
+          "required": false,
+          "description": "可排序字段：id、type_code、sort、updated_at",
+          "example": "id"
+        },
+        {
+          "name": "sort_order",
+          "location": "Query",
+          "type": "integer",
+          "required": false,
+          "description": "排序方向，1=升序，2=降序",
+          "example": 1
+        },
+        {
           "name": "type_code",
           "location": "Query",
           "type": "string",
           "required": false,
           "description": "字典类型编码",
-          "example": "system_status"
+          "example": "sales_channel"
         },
         {
           "name": "type_name",
@@ -4202,7 +8496,7 @@
           "type": "string",
           "required": false,
           "description": "字典类型名称",
-          "example": "系统状态"
+          "example": "销售渠道"
         },
         {
           "name": "status",
@@ -4224,8 +8518,8 @@
           "data": [
             {
               "id": 3,
-              "type_code": "system_status",
-              "type_name": "系统状态",
+              "type_code": "sales_channel",
+              "type_name": "销售渠道",
               "status": 1,
               "sort": 100
             }
@@ -4258,8 +8552,8 @@
         "msg": "OK",
         "data": {
           "id": 3,
-          "type_code": "system_status",
-          "type_name": "系统状态",
+          "type_code": "sales_channel",
+          "type_name": "销售渠道",
           "status": 1,
           "sort": 100
         },
@@ -4282,7 +8576,7 @@
           "type": "string",
           "required": true,
           "description": "字典类型编码",
-          "example": "system_status"
+          "example": "sales_channel"
         },
         {
           "name": "type_name_i18n",
@@ -4291,8 +8585,8 @@
           "required": true,
           "description": "多语言名称",
           "example": {
-            "zh-CN": "系统状态",
-            "en-US": "System status"
+            "zh-CN": "销售渠道",
+            "en-US": "Sales channel"
           }
         },
         {
@@ -4313,10 +8607,10 @@
         }
       ],
       "requestBody": {
-        "type_code": "system_status",
+        "type_code": "sales_channel",
         "type_name_i18n": {
-          "zh-CN": "系统状态",
-          "en-US": "System status"
+          "zh-CN": "销售渠道",
+          "en-US": "Sales channel"
         },
         "status": 1,
         "sort": 100
@@ -4353,8 +8647,8 @@
           "required": true,
           "description": "多语言名称，按提交的语言合并；类型编码创建后不能修改",
           "example": {
-            "zh-CN": "系统状态",
-            "en-US": "System status"
+            "zh-CN": "销售渠道",
+            "en-US": "Sales channel"
           }
         },
         {
@@ -4385,8 +8679,8 @@
       "requestBody": {
         "id": 1,
         "type_name_i18n": {
-          "zh-CN": "系统状态",
-          "en-US": "System status"
+          "zh-CN": "销售渠道",
+          "en-US": "Sales channel"
         },
         "status": 1,
         "sort": 100,
@@ -4455,12 +8749,28 @@
           "example": 10
         },
         {
+          "name": "sort_by",
+          "location": "Query",
+          "type": "string",
+          "required": false,
+          "description": "可排序字段：id、value、sort、updated_at",
+          "example": "id"
+        },
+        {
+          "name": "sort_order",
+          "location": "Query",
+          "type": "integer",
+          "required": false,
+          "description": "排序方向，1=升序，2=降序",
+          "example": 1
+        },
+        {
           "name": "type_code",
           "location": "Query",
           "type": "string",
           "required": true,
           "description": "字典类型编码",
-          "example": "system_status"
+          "example": "sales_channel"
         },
         {
           "name": "label",
@@ -4468,15 +8778,15 @@
           "type": "string",
           "required": false,
           "description": "字典标签",
-          "example": "启用"
+          "example": "直营网店"
         },
         {
           "name": "value",
           "location": "Query",
-          "type": "string",
+          "type": "integer|string",
           "required": false,
-          "description": "字典值",
-          "example": "1"
+          "description": "内置数字字典填写整数，自定义字典和 HTTP 方法填写文本",
+          "example": "web"
         },
         {
           "name": "status",
@@ -4498,9 +8808,9 @@
           "data": [
             {
               "id": 9,
-              "type_code": "system_status",
-              "label": "启用",
-              "value": "1",
+              "type_code": "sales_channel",
+              "label": "直营网店",
+              "value": "web",
               "color": "#22c55e",
               "status": 1,
               "sort": 100
@@ -4526,7 +8836,7 @@
           "type": "string",
           "required": true,
           "description": "字典类型编码",
-          "example": "system_status"
+          "example": "sales_channel"
         },
         {
           "name": "label_i18n",
@@ -4535,17 +8845,17 @@
           "required": true,
           "description": "多语言标签",
           "example": {
-            "zh-CN": "启用",
-            "en-US": "Enabled"
+            "zh-CN": "直营网店",
+            "en-US": "Online store"
           }
         },
         {
           "name": "value",
           "location": "Body",
-          "type": "string",
+          "type": "integer|string",
           "required": true,
-          "description": "字典值",
-          "example": "1"
+          "description": "内置数字字典填写整数，自定义字典和 HTTP 方法填写文本",
+          "example": "web"
         },
         {
           "name": "color",
@@ -4573,12 +8883,12 @@
         }
       ],
       "requestBody": {
-        "type_code": "system_status",
+        "type_code": "sales_channel",
         "label_i18n": {
-          "zh-CN": "启用",
-          "en-US": "Enabled"
+          "zh-CN": "直营网店",
+          "en-US": "Online store"
         },
-        "value": "1",
+        "value": "web",
         "color": "#22c55e",
         "is_default": 0,
         "status": 1
@@ -4614,7 +8924,7 @@
           "type": "string",
           "required": true,
           "description": "字典类型编码，最长 100 字符",
-          "example": "system_status"
+          "example": "sales_channel"
         },
         {
           "name": "label_i18n",
@@ -4623,17 +8933,17 @@
           "required": true,
           "description": "多语言标签，按提交的语言合并",
           "example": {
-            "zh-CN": "启用",
-            "en-US": "Enabled"
+            "zh-CN": "直营网店",
+            "en-US": "Online store"
           }
         },
         {
           "name": "value",
           "location": "Body",
-          "type": "string",
+          "type": "integer|string",
           "required": true,
-          "description": "字典值，最长 100 字符",
-          "example": "1"
+          "description": "内置数字字典填写整数，自定义字典和 HTTP 方法填写文本",
+          "example": "web"
         },
         {
           "name": "color",
@@ -4686,12 +8996,12 @@
       ],
       "requestBody": {
         "id": 1,
-        "type_code": "system_status",
+        "type_code": "sales_channel",
         "label_i18n": {
-          "zh-CN": "启用",
-          "en-US": "Enabled"
+          "zh-CN": "直营网店",
+          "en-US": "Online store"
         },
-        "value": "1",
+        "value": "web",
         "color": "#22c55e",
         "tag_type": "success",
         "is_default": 0,
@@ -4750,8 +9060,8 @@
           "location": "Query",
           "type": "string",
           "required": true,
-          "description": "字典类型编码",
-          "example": "system_status"
+          "description": "字典类型编码。内置数字字典返回数值选项，自定义字典及 HTTP 方法返回文本选项",
+          "example": "common_status"
         }
       ],
       "responseExample": {
@@ -4761,12 +9071,12 @@
           "result": [
             {
               "label": "启用",
-              "value": "1",
+              "value": 1,
               "color": "#22c55e"
             },
             {
               "label": "禁用",
-              "value": "0",
+              "value": 0,
               "color": "#94a3b8"
             }
           ]
@@ -4801,6 +9111,14 @@
           "example": 10
         },
         {
+          "name": "uuid",
+          "location": "Query",
+          "type": "string",
+          "required": false,
+          "description": "文件 UUID，精确匹配",
+          "example": "a73d42cfe53b4d19b8d65470a1c5ad89"
+        },
+        {
           "name": "origin_name",
           "location": "Query",
           "type": "string",
@@ -4811,10 +9129,14 @@
         {
           "name": "file_type",
           "location": "Query",
-          "type": "string",
+          "type": "integer[]",
           "required": false,
-          "description": "文件类型，支持逗号分隔多值",
-          "example": "image"
+          "description": "文件类别，1=图片，2=PDF，3=Word，4=Excel，5=PPT，6=压缩包，7=文本，8=音频，9=视频，10=其他。多个编号以逗号分隔",
+          "example": [
+            1,
+            2
+          ],
+          "queryEncoding": "csv"
         },
         {
           "name": "folder_id",
@@ -4822,6 +9144,14 @@
           "type": "integer",
           "required": false,
           "description": "目录 ID",
+          "example": 0
+        },
+        {
+          "name": "include_hidden",
+          "location": "Query",
+          "type": "integer",
+          "required": false,
+          "description": "是否包含隐藏目录及其整个子树，0=排除，1=包含。普通管理员传 1 时需有 file:showHidden 权限",
           "example": 0
         },
         {
@@ -4839,6 +9169,14 @@
           "required": false,
           "description": "是否已删除：0=否，1=是",
           "example": 0
+        },
+        {
+          "name": "article_attachable",
+          "location": "Query",
+          "type": "integer",
+          "required": false,
+          "description": "传 1 时只返回未删除、可用且未过期的本人文件或公开文件，用于选择文章附件",
+          "example": 1
         }
       ],
       "responseExample": {
@@ -4855,7 +9193,10 @@
               "uuid": "a73d42cfe53b4d19b8d65470a1c5ad89",
               "origin_name": "avatar.png",
               "mime_type": "image/png",
-              "file_type": "image",
+              "file_type": 1,
+              "upload_source": 1,
+              "upload_status": 3,
+              "storage_status": 3,
               "size": 245760,
               "is_public": 1,
               "storage_driver": "local",
@@ -4894,7 +9235,10 @@
           "uuid": "a73d42cfe53b4d19b8d65470a1c5ad89",
           "origin_name": "avatar.png",
           "mime_type": "image/png",
-          "file_type": "image",
+          "file_type": 1,
+          "upload_source": 1,
+          "upload_status": 3,
+          "storage_status": 3,
           "size": 245760,
           "is_public": 1,
           "storage_driver": "local",
@@ -4911,7 +9255,7 @@
       "method": "GET",
       "path": "/admin/v1/system/file/folder/tree",
       "title": "文件目录树",
-      "description": "",
+      "description": "同级目录按 sort 从大到小排列，sort 相同时按 ID 从小到大排列",
       "auth": "接口权限",
       "parameters": [
         {
@@ -4919,7 +9263,7 @@
           "location": "Query",
           "type": "integer",
           "required": false,
-          "description": "是否包含隐藏目录：0=否，1=是",
+          "description": "是否包含隐藏目录及其整个子树，0=排除，1=包含。普通管理员传 1 时需有 file:showHidden 权限",
           "example": 0
         }
       ],
@@ -4933,6 +9277,7 @@
               "parent_id": 0,
               "name": "素材",
               "logical_path": "/素材",
+              "sort": 100,
               "children": []
             }
           ]
@@ -5225,24 +9570,28 @@
       "method": "GET",
       "path": "/admin/v1/system/file/upload/options",
       "title": "文件上传能力",
-      "description": "",
+      "description": "max_file_size_mb 限制单个文件，max_upload_body_mb 限制本地上传的整个 multipart 请求，包含所有文件和表单开销；单位均为 MiB。",
       "auth": "接口权限",
       "parameters": [],
       "responseExample": {
         "code": 0,
         "msg": "OK",
         "data": {
-          "max_size": 104857600,
+          "active_driver": "local",
+          "max_file_size_mb": 10,
+          "max_upload_body_mb": 256,
           "allowed_extensions": [
-            "jpg",
-            "png",
-            "pdf"
+            ".jpg",
+            ".png",
+            ".pdf"
           ],
-          "drivers": [
-            "local",
-            "aliyun_oss"
+          "allowed_mime_types": [
+            "image/jpeg",
+            "image/png",
+            "application/pdf"
           ],
-          "multipart_enabled": true
+          "supports_direct_upload": false,
+          "supports_multipart_upload": false
         },
         "cost": "2.31ms",
         "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
@@ -5259,11 +9608,11 @@
       "auth": "接口权限",
       "parameters": [
         {
-          "name": "file",
+          "name": "files",
           "location": "Body",
           "type": "file",
           "required": true,
-          "description": "待上传文件",
+          "description": "上传文件，多份时重复提交 files",
           "example": "@report.pdf"
         },
         {
@@ -5292,7 +9641,7 @@
         }
       ],
       "requestBody": {
-        "file": "@report.pdf",
+        "files": "@report.pdf",
         "folder_id": 1,
         "is_public": 1,
         "upload_scene": "document"
@@ -5305,7 +9654,10 @@
           "uuid": "a73d42cfe53b4d19b8d65470a1c5ad89",
           "origin_name": "avatar.png",
           "mime_type": "image/png",
-          "file_type": "image",
+          "file_type": 1,
+          "upload_source": 1,
+          "upload_status": 3,
+          "storage_status": 3,
           "size": 245760,
           "is_public": 1,
           "storage_driver": "local",
@@ -5535,7 +9887,10 @@
           "uuid": "a73d42cfe53b4d19b8d65470a1c5ad89",
           "origin_name": "avatar.png",
           "mime_type": "image/png",
-          "file_type": "image",
+          "file_type": 1,
+          "upload_source": 1,
+          "upload_status": 3,
+          "storage_status": 3,
           "size": 245760,
           "is_public": 1,
           "storage_driver": "local",
@@ -5589,7 +9944,10 @@
                 "uuid": "a73d42cfe53b4d19b8d65470a1c5ad89",
                 "origin_name": "avatar.png",
                 "mime_type": "image/png",
-                "file_type": "image",
+                "file_type": 1,
+                "upload_source": 1,
+                "upload_status": 3,
+                "storage_status": 3,
                 "size": 245760,
                 "is_public": 1,
                 "storage_driver": "local",
@@ -5609,7 +9967,7 @@
       "method": "POST",
       "path": "/admin/v1/system/file/upload/multipart/init",
       "title": "分片上传初始化",
-      "description": "",
+      "description": "OSS 初始化会校验分片数量和文件布局，分片上传地址与完成会话使用同一截止时间",
       "auth": "接口权限",
       "parameters": [
         {
@@ -5649,7 +10007,7 @@
           "location": "Body",
           "type": "integer",
           "required": false,
-          "description": "分片大小，字节",
+          "description": "分片大小，字节。与 part_count 一同传入时，分片数量须等于文件大小除以分片大小后向上取整",
           "example": 5242880
         },
         {
@@ -5657,7 +10015,7 @@
           "location": "Body",
           "type": "integer",
           "required": false,
-          "description": "分片数量",
+          "description": "分片数量，省略时为 1。OSS 支持 1 至 10000 片",
           "example": 10
         }
       ],
@@ -5743,7 +10101,10 @@
           "uuid": "a73d42cfe53b4d19b8d65470a1c5ad89",
           "origin_name": "avatar.png",
           "mime_type": "image/png",
-          "file_type": "image",
+          "file_type": 1,
+          "upload_source": 1,
+          "upload_status": 3,
+          "storage_status": 3,
           "size": 245760,
           "is_public": 1,
           "storage_driver": "local",
@@ -5807,11 +10168,20 @@
           "required": false,
           "description": "删除原因",
           "example": "文件过期"
+        },
+        {
+          "name": "force",
+          "location": "Body",
+          "type": "integer",
+          "required": false,
+          "description": "强制移入回收站：0=被引用时拒绝，1=保留引用并软删除；不允许永久删除被引用文件",
+          "example": 0
         }
       ],
       "requestBody": {
         "id": 21,
-        "deleted_reason": "文件过期"
+        "deleted_reason": "文件过期",
+        "force": 0
       },
       "responseExample": {
         "code": 0,
@@ -5848,6 +10218,14 @@
           "required": false,
           "description": "删除原因",
           "example": "批量清理"
+        },
+        {
+          "name": "force",
+          "location": "Body",
+          "type": "integer",
+          "required": false,
+          "description": "强制移入回收站：0=被引用时拒绝，1=保留引用并软删除",
+          "example": 0
         }
       ],
       "requestBody": {
@@ -5855,7 +10233,8 @@
           21,
           22
         ],
-        "deleted_reason": "批量清理"
+        "deleted_reason": "批量清理",
+        "force": 0
       },
       "responseExample": {
         "code": 0,
@@ -5891,6 +10270,14 @@
           "example": 10
         },
         {
+          "name": "uuid",
+          "location": "Query",
+          "type": "string",
+          "required": false,
+          "description": "文件 UUID，精确匹配",
+          "example": "a73d42cfe53b4d19b8d65470a1c5ad89"
+        },
+        {
           "name": "origin_name",
           "location": "Query",
           "type": "string",
@@ -5901,10 +10288,14 @@
         {
           "name": "file_type",
           "location": "Query",
-          "type": "string",
+          "type": "integer[]",
           "required": false,
-          "description": "文件类型，支持逗号分隔多值",
-          "example": "image"
+          "description": "文件类别，1=图片，2=PDF，3=Word，4=Excel，5=PPT，6=压缩包，7=文本，8=音频，9=视频，10=其他。多个编号以逗号分隔",
+          "example": [
+            1,
+            2
+          ],
+          "queryEncoding": "csv"
         },
         {
           "name": "folder_id",
@@ -5912,6 +10303,14 @@
           "type": "integer",
           "required": false,
           "description": "目录 ID",
+          "example": 0
+        },
+        {
+          "name": "include_hidden",
+          "location": "Query",
+          "type": "integer",
+          "required": false,
+          "description": "是否包含隐藏目录及其整个子树，0=排除，1=包含。普通管理员传 1 时需有 file:showHidden 权限",
           "example": 0
         },
         {
@@ -5945,7 +10344,10 @@
               "uuid": "a73d42cfe53b4d19b8d65470a1c5ad89",
               "origin_name": "avatar.png",
               "mime_type": "image/png",
-              "file_type": "image",
+              "file_type": 1,
+              "upload_source": 1,
+              "upload_status": 3,
+              "storage_status": 3,
               "size": 245760,
               "is_public": 1,
               "storage_driver": "local",
@@ -5964,7 +10366,7 @@
       "method": "POST",
       "path": "/admin/v1/system/file/trash/restore",
       "title": "恢复文件资源",
-      "description": "",
+      "description": "恢复回收站文件；目标目录已有同名文件时自动添加编号，保留两份文件",
       "auth": "接口权限",
       "parameters": [
         {
@@ -5993,7 +10395,7 @@
       "method": "POST",
       "path": "/admin/v1/system/file/trash/batch-restore",
       "title": "批量恢复文件资源",
-      "description": "",
+      "description": "在同一事务中恢复所选文件，同名文件自动添加编号",
       "auth": "接口权限",
       "parameters": [
         {
@@ -6028,7 +10430,7 @@
       "method": "POST",
       "path": "/admin/v1/system/file/trash/destroy",
       "title": "硬删除文件资源",
-      "description": "",
+      "description": "仅允许永久删除回收站中没有业务引用的文件",
       "auth": "接口权限",
       "parameters": [
         {
@@ -6057,7 +10459,7 @@
       "method": "POST",
       "path": "/admin/v1/system/file/trash/batch-destroy",
       "title": "批量硬删除文件资源",
-      "description": "",
+      "description": "逐项校验回收站状态及业务引用，返回成功数和失败明细",
       "auth": "接口权限",
       "parameters": [
         {
@@ -6124,7 +10526,7 @@
           "location": "Query",
           "type": "string",
           "required": false,
-          "description": "文件 UUID",
+          "description": "文件 UUID，精确匹配",
           "example": "a73d42cfe53b4d19b8d65470a1c5ad89"
         },
         {
@@ -6178,10 +10580,13 @@
         {
           "name": "file_type",
           "location": "Body",
-          "type": "string",
+          "type": "integer[]",
           "required": false,
-          "description": "文件类型",
-          "example": "image"
+          "description": "文件类别，1=图片，2=PDF，3=Word，4=Excel，5=PPT，6=压缩包，7=文本，8=音频，9=视频，10=其他",
+          "example": [
+            1,
+            2
+          ]
         },
         {
           "name": "folder_id",
@@ -6190,6 +10595,14 @@
           "required": false,
           "description": "目录 ID",
           "example": 1
+        },
+        {
+          "name": "include_hidden",
+          "location": "Body",
+          "type": "integer",
+          "required": false,
+          "description": "是否包含隐藏目录及其整个子树，0=排除，1=包含。普通管理员传 1 时需有 file:showHidden 权限",
+          "example": 0
         },
         {
           "name": "limit",
@@ -6201,16 +10614,20 @@
         }
       ],
       "requestBody": {
-        "file_type": "image",
+        "file_type": [
+          1,
+          2
+        ],
         "folder_id": 1,
+        "include_hidden": 0,
         "limit": 1000
       },
       "responseExample": {
         "code": 0,
         "msg": "OK",
         "data": {
-          "export_id": 7,
-          "status": "pending"
+          "public_id": "c6317363-7e0f-42f6-90cd-30469f046bcd",
+          "status": 1
         },
         "cost": "2.31ms",
         "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
@@ -6269,7 +10686,8 @@
           "data": [
             {
               "id": 15,
-              "category": "system",
+              "topic": 1,
+              "category": "export",
               "title": "任务执行完成",
               "content": "导出任务已完成",
               "is_read": false,
@@ -6425,17 +10843,17 @@
         {
           "name": "audience_type",
           "location": "Body",
-          "type": "string",
+          "type": "integer",
           "required": true,
-          "description": "接收人类型：all/user_ids",
-          "example": "user_ids"
+          "description": "接收对象，1=所有用户，2=指定用户",
+          "example": 2
         },
         {
           "name": "user_ids",
           "location": "Body",
           "type": "integer[]",
           "required": false,
-          "description": "audience_type=user_ids 时必填",
+          "description": "audience_type=2 时必填",
           "example": [
             1,
             2
@@ -6454,7 +10872,7 @@
         "title": "系统维护通知",
         "message": "系统将于今晚 23:00 维护",
         "category": "system",
-        "audience_type": "user_ids",
+        "audience_type": 2,
         "user_ids": [
           1,
           2
@@ -6500,18 +10918,18 @@
         {
           "name": "scene",
           "location": "Query",
-          "type": "string",
+          "type": "integer",
           "required": false,
-          "description": "导出场景：request_log=请求日志，file_list=文件资源",
-          "example": "request_log"
+          "description": "导出场景，1=请求日志，2=文件列表",
+          "example": 1
         },
         {
           "name": "status",
           "location": "Query",
-          "type": "string",
+          "type": "integer",
           "required": false,
-          "description": "状态：pending=排队，running=执行中，success=成功，failed=失败，canceled=取消，retrying=重试",
-          "example": "success"
+          "description": "运行状态，1=等待，2=执行中，3=成功，4=失败，5=取消，6=等待重试，7=超时，8=中断",
+          "example": 3
         },
         {
           "name": "public_id",
@@ -6524,18 +10942,18 @@
         {
           "name": "sort_by",
           "location": "Query",
-          "type": "string",
+          "type": "integer",
           "required": false,
-          "description": "排序字段：created_at=创建时间，finished_at=完成时间，file_size=文件大小",
-          "example": "created_at"
+          "description": "排序字段，1=创建时间，2=结束时间，3=文件大小",
+          "example": 1
         },
         {
           "name": "sort_order",
           "location": "Query",
-          "type": "string",
+          "type": "integer",
           "required": false,
-          "description": "排序：asc=升序，desc=降序",
-          "example": "desc"
+          "description": "排序方向，1=升序，2=降序",
+          "example": 2
         }
       ],
       "responseExample": {
@@ -6550,19 +10968,19 @@
             {
               "public_id": "c6317363-7e0f-42f6-90cd-30469f046bcd",
               "export_name": "请求日志",
-              "scene": "request_log",
-              "status": "success",
-              "stage": "download_ready",
+              "scene": 1,
+              "status": 3,
+              "stage": 10,
               "progress": 100,
               "total_count": 100,
               "processed_count": 100,
               "file_uuid": "a73d42cf-e53b-4d19-b8d6-5470a1c5ad89",
-              "file_name": "request-log-20260916.xlsx",
+              "file_name": "request-log-20260916.csv",
               "file_size": 245760,
               "file_expires_at": "2026-09-23 10:20:31",
               "file_expired": false,
               "download_ready": true,
-              "format": "xlsx",
+              "format": 1,
               "created_at": "2026-09-16 10:20:30",
               "finished_at": "2026-09-16 10:20:31"
             }
@@ -6574,7 +10992,9 @@
             "retrying": 1,
             "success": 2,
             "failed": 1,
-            "canceled": 1
+            "canceled": 1,
+            "timeout": 0,
+            "interrupted": 0
           }
         },
         "cost": "2.31ms",
@@ -6600,7 +11020,9 @@
           "retrying": 1,
           "success": 2,
           "failed": 1,
-          "canceled": 1
+          "canceled": 1,
+          "timeout": 0,
+          "interrupted": 0
         },
         "cost": "2.31ms",
         "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
@@ -6631,19 +11053,19 @@
         "data": {
           "public_id": "c6317363-7e0f-42f6-90cd-30469f046bcd",
           "export_name": "请求日志",
-          "scene": "request_log",
-          "status": "success",
-          "stage": "download_ready",
+          "scene": 1,
+          "status": 3,
+          "stage": 10,
           "progress": 100,
           "total_count": 100,
           "processed_count": 100,
           "file_uuid": "a73d42cf-e53b-4d19-b8d6-5470a1c5ad89",
-          "file_name": "request-log-20260916.xlsx",
+          "file_name": "request-log-20260916.csv",
           "file_size": 245760,
           "file_expires_at": "2026-09-23 10:20:31",
           "file_expired": false,
           "download_ready": true,
-          "format": "xlsx",
+          "format": 1,
           "created_at": "2026-09-16 10:20:30",
           "finished_at": "2026-09-16 10:20:31"
         },
@@ -6853,7 +11275,7 @@
             }
           },
           "routes": {
-            "login_otp": {
+            "1": {
               "provider": "aliyun",
               "template": "login_otp"
             }
@@ -6929,7 +11351,7 @@
           "required": true,
           "description": "场景路由",
           "example": {
-            "login_otp": {
+            "1": {
               "provider": "aliyun",
               "template": "login_otp"
             }
@@ -6973,7 +11395,7 @@
           }
         },
         "routes": {
-          "login_otp": {
+          "1": {
             "provider": "aliyun",
             "template": "login_otp"
           }
@@ -7048,7 +11470,7 @@
               }
             },
             "routes": {
-              "login_otp": {
+              "1": {
                 "provider": "aliyun",
                 "template": "login_otp"
               }
@@ -7089,7 +11511,7 @@
             }
           },
           "routes": {
-            "login_otp": {
+            "1": {
               "provider": "aliyun",
               "template": "login_otp"
             }
@@ -7138,6 +11560,22 @@
           "example": 10
         },
         {
+          "name": "request_kind",
+          "location": "Query",
+          "type": "integer",
+          "required": false,
+          "description": "请求类型，1=HTTP，2=WebSocket",
+          "example": 1
+        },
+        {
+          "name": "execution_time_scope",
+          "location": "Query",
+          "type": "integer",
+          "required": false,
+          "description": "耗时口径，1=单次请求，2=连接存续时间，3=不统计",
+          "example": 1
+        },
+        {
           "name": "request_id",
           "location": "Query",
           "type": "string",
@@ -7158,7 +11596,7 @@
           "location": "Query",
           "type": "integer",
           "required": false,
-          "description": "操作状态：0=成功，1=失败",
+          "description": "操作结果筛选，0=成功，1=所有非零错误码",
           "example": 0
         },
         {
@@ -7174,7 +11612,7 @@
           "location": "Query",
           "type": "string",
           "required": false,
-          "description": "HTTP 方法",
+          "description": "实际请求方法，可选 GET、POST、PUT、PATCH、DELETE、HEAD、OPTIONS、CONNECT、TRACE",
           "example": "POST"
         },
         {
@@ -7192,6 +11630,14 @@
           "required": false,
           "description": "结束时间",
           "example": "2026-09-30 23:59:59"
+        },
+        {
+          "name": "scope",
+          "location": "Query",
+          "type": "integer",
+          "required": false,
+          "description": "个人范围，1=常规，2=全部，3=重要操作，4=有变更，5=失败，6=高危，7=本人查看日志",
+          "example": 1
         }
       ],
       "responseExample": {
@@ -7207,6 +11653,8 @@
               "id": 31,
               "request_id": "req_01J8ABCD",
               "method": "POST",
+              "request_kind": 1,
+              "execution_time_scope": 1,
               "base_url": "/admin/v1/product/update",
               "operation_name": "更新产品",
               "operator_account": "zhangsan",
@@ -7246,13 +11694,27 @@
           "id": 31,
           "request_id": "req_01J8ABCD",
           "method": "POST",
+          "request_kind": 1,
+          "execution_time_scope": 1,
           "base_url": "/admin/v1/product/update",
           "operation_name": "更新产品",
           "operator_account": "zhangsan",
           "operation_status": 0,
           "is_high_risk": 0,
           "execution_time_us": 23840,
-          "created_at": "2026-09-16 10:20:30"
+          "created_at": "2026-09-16 10:20:30",
+          "change_summary": {
+            "has_changes": true,
+            "omitted_count": 0,
+            "items": [
+              {
+                "change_type": 2,
+                "label": "名称",
+                "before_text": "旧名称",
+                "after_text": "新名称"
+              }
+            ]
+          }
         },
         "cost": "2.31ms",
         "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
@@ -7284,6 +11746,22 @@
           "example": 10
         },
         {
+          "name": "request_kind",
+          "location": "Query",
+          "type": "integer",
+          "required": false,
+          "description": "请求类型，1=HTTP，2=WebSocket",
+          "example": 1
+        },
+        {
+          "name": "execution_time_scope",
+          "location": "Query",
+          "type": "integer",
+          "required": false,
+          "description": "耗时口径，1=单次请求，2=连接存续时间，3=不统计",
+          "example": 1
+        },
+        {
           "name": "request_id",
           "location": "Query",
           "type": "string",
@@ -7304,7 +11782,7 @@
           "location": "Query",
           "type": "integer",
           "required": false,
-          "description": "操作状态：0=成功，1=失败",
+          "description": "操作结果筛选，0=成功，1=所有非零错误码",
           "example": 0
         },
         {
@@ -7320,7 +11798,7 @@
           "location": "Query",
           "type": "string",
           "required": false,
-          "description": "HTTP 方法",
+          "description": "实际请求方法，可选 GET、POST、PUT、PATCH、DELETE、HEAD、OPTIONS、CONNECT、TRACE",
           "example": "POST"
         },
         {
@@ -7353,6 +11831,8 @@
               "id": 31,
               "request_id": "req_01J8ABCD",
               "method": "POST",
+              "request_kind": 1,
+              "execution_time_scope": 1,
               "base_url": "/admin/v1/product/update",
               "operation_name": "更新产品",
               "operator_account": "zhangsan",
@@ -7392,6 +11872,8 @@
           "id": 31,
           "request_id": "req_01J8ABCD",
           "method": "POST",
+          "request_kind": 1,
+          "execution_time_scope": 1,
           "base_url": "/admin/v1/product/update",
           "operation_name": "更新产品",
           "operator_account": "zhangsan",
@@ -7417,6 +11899,22 @@
       "auth": "接口权限",
       "parameters": [
         {
+          "name": "request_kind",
+          "location": "Body",
+          "type": "integer",
+          "required": false,
+          "description": "请求类型，1=HTTP，2=WebSocket",
+          "example": 1
+        },
+        {
+          "name": "execution_time_scope",
+          "location": "Body",
+          "type": "integer",
+          "required": false,
+          "description": "耗时口径，1=单次请求，2=连接存续时间，3=不统计",
+          "example": 1
+        },
+        {
           "name": "request_id",
           "location": "Body",
           "type": "string",
@@ -7437,7 +11935,7 @@
           "location": "Body",
           "type": "string",
           "required": false,
-          "description": "HTTP 方法",
+          "description": "实际请求方法，可选 GET、POST、PUT、PATCH、DELETE、HEAD、OPTIONS、CONNECT、TRACE",
           "example": "POST"
         },
         {
@@ -7466,6 +11964,8 @@
         }
       ],
       "requestBody": {
+        "request_kind": 1,
+        "execution_time_scope": 1,
         "request_id": "req_01J8ABCD",
         "operator_account": "zhangsan",
         "method": "POST",
@@ -7477,8 +11977,8 @@
         "code": 0,
         "msg": "OK",
         "data": {
-          "export_id": 8,
-          "status": "pending"
+          "public_id": "c6317363-7e0f-42f6-90cd-30469f046bcd",
+          "status": 1
         },
         "cost": "2.31ms",
         "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
@@ -7626,6 +12126,22 @@
           "example": 10
         },
         {
+          "name": "sort_by",
+          "location": "Query",
+          "type": "string",
+          "required": false,
+          "description": "可排序字段：id、username、execution_time、created_at",
+          "example": "id"
+        },
+        {
+          "name": "sort_order",
+          "location": "Query",
+          "type": "integer",
+          "required": false,
+          "description": "排序方向，1=升序，2=降序",
+          "example": 1
+        },
+        {
           "name": "username",
           "location": "Query",
           "type": "string",
@@ -7683,6 +12199,9 @@
               "browser": "Chrome",
               "login_status": 1,
               "login_status_name": "成功",
+              "is_revoked": 1,
+              "revoked_code": 6,
+              "revoked_code_name": "本人变更登录凭据（密码或手机号）",
               "created_at": "2026-09-16 10:20:30"
             }
           ]
@@ -7720,6 +12239,9 @@
           "browser": "Chrome",
           "login_status": 1,
           "login_status_name": "成功",
+          "is_revoked": 1,
+          "revoked_code": 6,
+          "revoked_code_name": "本人变更登录凭据（密码或手机号）",
           "created_at": "2026-09-16 10:20:30"
         },
         "cost": "2.31ms",
@@ -7752,12 +12274,28 @@
           "example": 10
         },
         {
+          "name": "sort_by",
+          "location": "Query",
+          "type": "string",
+          "required": false,
+          "description": "可排序字段：id、code、name、updated_at",
+          "example": "id"
+        },
+        {
+          "name": "sort_order",
+          "location": "Query",
+          "type": "integer",
+          "required": false,
+          "description": "排序方向，1=升序，2=降序",
+          "example": 1
+        },
+        {
           "name": "code",
           "location": "Query",
           "type": "string",
           "required": false,
           "description": "任务编码",
-          "example": "system.cleanup"
+          "example": "cron:file-access-flush"
         },
         {
           "name": "name",
@@ -7770,10 +12308,10 @@
         {
           "name": "kind",
           "location": "Query",
-          "type": "string",
+          "type": "integer",
           "required": false,
-          "description": "类型：async/cron",
-          "example": "cron"
+          "description": "任务类型，1=异步，2=定时",
+          "example": 2
         },
         {
           "name": "status",
@@ -7803,13 +12341,14 @@
           "data": [
             {
               "id": 4,
-              "code": "system.cleanup",
-              "name": "系统清理",
-              "kind": "cron",
+              "code": "cron:file-access-flush",
+              "name": "文件访问时间回写",
+              "kind": 2,
+              "record_success_mode": 3,
               "status": 1,
               "allow_manual": 1,
-              "allow_retry": 1,
-              "cron_spec": "0 3 * * *"
+              "allow_retry": 0,
+              "cron_spec": "0 * * * * *"
             }
           ]
         },
@@ -7832,7 +12371,7 @@
           "type": "string",
           "required": true,
           "description": "任务编码",
-          "example": "system.cleanup"
+          "example": "cron:file-access-flush"
         },
         {
           "name": "queue",
@@ -7878,7 +12417,7 @@
         }
       ],
       "requestBody": {
-        "task_code": "system.cleanup",
+        "task_code": "cron:file-access-flush",
         "queue": "default",
         "task_id": "manual-20260916-001",
         "payload": {
@@ -7892,7 +12431,9 @@
         "msg": "OK",
         "data": {
           "run_id": 42,
-          "status": "pending"
+          "task_id": "manual-20260916-001",
+          "queue": "",
+          "type": "cron:file-access-flush"
         },
         "cost": "2.31ms",
         "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
@@ -7913,15 +12454,15 @@
           "type": "string",
           "required": true,
           "description": "任务编码",
-          "example": "system.cleanup"
+          "example": "cron:file-access-flush"
         },
         {
           "name": "record_success_mode",
           "location": "Body",
-          "type": "string",
+          "type": "integer",
           "required": true,
-          "description": "成功记录模式：all/sample/interval/none",
-          "example": "sample"
+          "description": "成功明细记录策略，1=全量，2=按比例采样，3=按时间间隔，4=不记录",
+          "example": 2
         },
         {
           "name": "record_success_rate",
@@ -7957,8 +12498,8 @@
         }
       ],
       "requestBody": {
-        "task_code": "system.cleanup",
-        "record_success_mode": "sample",
+        "task_code": "cron:file-access-flush",
+        "record_success_mode": 2,
         "record_success_rate": 10,
         "record_success_interval_seconds": 300,
         "record_detail_on_manual": 1,
@@ -7987,7 +12528,7 @@
           "type": "string",
           "required": true,
           "description": "任务编码",
-          "example": "system.cleanup"
+          "example": "cron:file-access-flush"
         },
         {
           "name": "status",
@@ -8018,16 +12559,16 @@
           "location": "Body",
           "type": "string",
           "required": false,
-          "description": "Cron 表达式",
-          "example": "0 3 * * *"
+          "description": "含秒字段的 Cron 表达式",
+          "example": "0 * * * * *"
         }
       ],
       "requestBody": {
-        "task_code": "system.cleanup",
+        "task_code": "cron:file-access-flush",
         "status": 1,
         "allow_manual": 1,
         "allow_retry": 1,
-        "cron_spec": "0 3 * * *"
+        "cron_spec": "0 * * * * *"
       },
       "responseExample": {
         "code": 0,
@@ -8063,52 +12604,84 @@
           "example": 10
         },
         {
+          "name": "sort_by",
+          "location": "Query",
+          "type": "string",
+          "required": false,
+          "description": "可排序字段：id、task_code、duration_ms、started_at、finished_at",
+          "example": "id"
+        },
+        {
+          "name": "sort_order",
+          "location": "Query",
+          "type": "integer",
+          "required": false,
+          "description": "排序方向，1=升序，2=降序",
+          "example": 1
+        },
+        {
           "name": "task_code",
           "location": "Query",
           "type": "string",
           "required": false,
           "description": "任务编码",
-          "example": "system.cleanup"
+          "example": "cron:file-access-flush"
         },
         {
           "name": "kind",
           "location": "Query",
-          "type": "string",
+          "type": "integer",
           "required": false,
-          "description": "类型：async/cron",
-          "example": "cron"
+          "description": "任务类型，1=异步，2=定时",
+          "example": 2
         },
         {
           "name": "source",
           "location": "Query",
-          "type": "string",
+          "type": "integer",
           "required": false,
-          "description": "来源：queue/cron/manual",
-          "example": "manual"
+          "description": "任务来源，1=队列，2=定时调度，3=手动触发",
+          "example": 3
         },
         {
           "name": "status",
           "location": "Query",
-          "type": "string",
+          "type": "integer",
           "required": false,
-          "description": "运行状态",
-          "example": "success"
+          "description": "运行状态，1=等待，2=执行中，3=成功，4=失败，5=取消，6=等待重试，7=超时，8=中断，9=取消中",
+          "example": 3
+        },
+        {
+          "name": "detail_record_mode",
+          "location": "Query",
+          "type": "integer",
+          "required": false,
+          "description": "明细模式，1=全量，2=采样，3=强制记录，4=不记录",
+          "example": 3
+        },
+        {
+          "name": "time_basis",
+          "location": "Query",
+          "type": "integer",
+          "required": false,
+          "description": "时间口径，1=创建时间，2=结束时间",
+          "example": 1
         },
         {
           "name": "start_time",
           "location": "Query",
           "type": "string",
           "required": false,
-          "description": "开始时间",
-          "example": "2026-09-01 00:00:00"
+          "description": "包含的开始时间，支持 RFC3339 或服务端时区的 YYYY-MM-DD HH:mm:ss",
+          "example": "2026-09-01T00:00:00+08:00"
         },
         {
           "name": "end_time",
           "location": "Query",
           "type": "string",
           "required": false,
-          "description": "结束时间",
-          "example": "2026-09-30 23:59:59"
+          "description": "包含的结束时间，支持 RFC3339 或服务端时区的 YYYY-MM-DD HH:mm:ss",
+          "example": "2026-09-07T23:59:59+08:00"
         }
       ],
       "responseExample": {
@@ -8122,12 +12695,14 @@
           "data": [
             {
               "id": 42,
-              "task_code": "system.cleanup",
-              "kind": "cron",
-              "source": "manual",
-              "status": "success",
+              "task_code": "cron:file-access-flush",
+              "kind": 2,
+              "source": 3,
+              "status": 3,
+              "detail_record_mode": 3,
               "started_at": "2026-09-16 10:20:30",
               "finished_at": "2026-09-16 10:20:31",
+              "cancel_requested_at": null,
               "duration_ms": 862
             }
           ]
@@ -8151,49 +12726,63 @@
           "type": "string",
           "required": false,
           "description": "任务编码",
-          "example": "system.cleanup"
+          "example": "cron:file-access-flush"
         },
         {
           "name": "kind",
           "location": "Query",
-          "type": "string",
+          "type": "integer",
           "required": false,
-          "description": "类型：async/cron",
-          "example": "cron"
+          "description": "任务类型，1=异步，2=定时",
+          "example": 2
         },
         {
           "name": "source",
           "location": "Query",
-          "type": "string",
+          "type": "integer",
           "required": false,
-          "description": "来源：queue/cron/manual",
-          "example": "manual"
+          "description": "任务来源，1=队列，2=定时调度，3=手动触发",
+          "example": 3
         },
         {
           "name": "start_time",
           "location": "Query",
           "type": "string",
           "required": false,
-          "description": "开始时间",
-          "example": "2026-09-01 00:00:00"
+          "description": "包含的开始时间，支持 RFC3339 或服务端时区的 YYYY-MM-DD HH:mm:ss",
+          "example": "2026-09-01T00:00:00+08:00"
         },
         {
           "name": "end_time",
           "location": "Query",
           "type": "string",
           "required": false,
-          "description": "结束时间",
-          "example": "2026-09-30 23:59:59"
+          "description": "包含的结束时间，支持 RFC3339 或服务端时区的 YYYY-MM-DD HH:mm:ss",
+          "example": "2026-09-07T23:59:59+08:00"
         }
       ],
       "responseExample": {
         "code": 0,
         "msg": "OK",
         "data": {
-          "total": 120,
-          "success": 116,
-          "failed": 3,
-          "running": 1,
+          "task_code": "cron:file-access-flush",
+          "kind": 2,
+          "source": 3,
+          "detail_time_basis": 2,
+          "detail_start_time": "2026-09-01 00:00:00",
+          "detail_end_time": "2026-09-07 23:59:59",
+          "detail_start_at": "2026-09-01T00:00:00+08:00",
+          "detail_end_at": "2026-09-07T23:59:59+08:00",
+          "total_count": 120,
+          "success_count": 116,
+          "failed_count": 3,
+          "canceled_count": 1,
+          "timeout_count": 0,
+          "interrupted_count": 0,
+          "sampled_success_count": 101,
+          "duration_total_ms": 6400,
+          "duration_max_ms": 130,
+          "duration_avg_ms": 53.33,
           "success_rate": 96.67
         },
         "cost": "2.31ms",
@@ -8215,31 +12804,31 @@
           "type": "string",
           "required": false,
           "description": "任务编码",
-          "example": "system.cleanup"
+          "example": "cron:file-access-flush"
         },
         {
           "name": "kind",
           "location": "Query",
-          "type": "string",
+          "type": "integer",
           "required": false,
-          "description": "类型：async/cron",
-          "example": "cron"
+          "description": "任务类型，1=异步，2=定时",
+          "example": 2
         },
         {
           "name": "start_time",
           "location": "Query",
           "type": "string",
           "required": false,
-          "description": "开始时间",
-          "example": "2026-09-01 00:00:00"
+          "description": "包含的开始时间，支持 RFC3339 或服务端时区的 YYYY-MM-DD HH:mm:ss",
+          "example": "2026-09-01T00:00:00+08:00"
         },
         {
           "name": "end_time",
           "location": "Query",
           "type": "string",
           "required": false,
-          "description": "结束时间",
-          "example": "2026-09-30 23:59:59"
+          "description": "包含的结束时间，支持 RFC3339 或服务端时区的 YYYY-MM-DD HH:mm:ss",
+          "example": "2026-09-07T23:59:59+08:00"
         }
       ],
       "responseExample": {
@@ -8286,12 +12875,14 @@
         "msg": "OK",
         "data": {
           "id": 42,
-          "task_code": "system.cleanup",
-          "kind": "cron",
-          "source": "manual",
-          "status": "success",
+          "task_code": "cron:file-access-flush",
+          "kind": 2,
+          "source": 3,
+          "status": 3,
+          "detail_record_mode": 3,
           "started_at": "2026-09-16 10:20:30",
           "finished_at": "2026-09-16 10:20:31",
+          "cancel_requested_at": null,
           "duration_ms": 862
         },
         "cost": "2.31ms",
@@ -8324,9 +12915,16 @@
             {
               "id": 1,
               "run_id": 42,
-              "level": "info",
+              "event_type": 2,
               "message": "任务开始执行",
               "created_at": "2026-09-16 10:20:30"
+            },
+            {
+              "id": 2,
+              "run_id": 42,
+              "event_type": 9,
+              "message": "任务取消请求",
+              "created_at": "2026-09-16 10:20:34"
             }
           ]
         },
@@ -8360,7 +12958,12 @@
         "msg": "OK",
         "data": {
           "run_id": 43,
-          "status": "retrying"
+          "task_id": "export:request-log:retry:42:1",
+          "queue": "export",
+          "type": "export:request-log",
+          "retry_from_run": 42,
+          "retry_root_run": 42,
+          "retry_seq": 1
         },
         "cost": "2.31ms",
         "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
@@ -8380,7 +12983,7 @@
           "location": "Body",
           "type": "integer",
           "required": true,
-          "description": "任务运行 ID",
+          "description": "任务运行 ID。排队任务删除成功后返回状态 5。正在执行且等待 Worker 确认时返回状态 9，可再次发送取消信号；已结束时返回实际终态",
           "example": 42
         },
         {
@@ -8388,7 +12991,7 @@
           "location": "Body",
           "type": "string",
           "required": false,
-          "description": "取消原因",
+          "description": "取消原因；重发时沿用首次申请原因",
           "example": "任务已不再需要"
         }
       ],
@@ -8399,7 +13002,14 @@
       "responseExample": {
         "code": 0,
         "msg": "OK",
-        "data": {},
+        "data": {
+          "run_id": 42,
+          "task_id": "export:request-log:42",
+          "status": 9,
+          "canceled_by": 1,
+          "canceled_by_account": "admin",
+          "cancel_reason": "任务已不再需要"
+        },
         "cost": "2.31ms",
         "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
       },
@@ -8430,20 +13040,36 @@
           "example": 10
         },
         {
+          "name": "sort_by",
+          "location": "Query",
+          "type": "string",
+          "required": false,
+          "description": "可排序字段：id、task_code、next_run_at、updated_at",
+          "example": "id"
+        },
+        {
+          "name": "sort_order",
+          "location": "Query",
+          "type": "integer",
+          "required": false,
+          "description": "排序方向，1=升序，2=降序",
+          "example": 1
+        },
+        {
           "name": "task_code",
           "location": "Query",
           "type": "string",
           "required": false,
           "description": "任务编码",
-          "example": "system.cleanup"
+          "example": "cron:file-access-flush"
         },
         {
           "name": "last_status",
           "location": "Query",
-          "type": "string",
+          "type": "integer",
           "required": false,
-          "description": "最近运行状态",
-          "example": "success"
+          "description": "运行状态，1=等待，2=执行中，3=成功，4=失败，5=取消，6=等待重试，7=超时，8=中断",
+          "example": 3
         }
       ],
       "responseExample": {
@@ -8456,12 +13082,100 @@
           "last_page": 1,
           "data": [
             {
-              "task_code": "system.cleanup",
-              "last_status": "success",
+              "task_code": "cron:file-access-flush",
+              "last_status": 3,
+              "last_sync_status": 3,
               "last_run_at": "2026-09-16 03:00:00",
               "next_run_at": "2026-09-17 03:00:00"
             }
           ]
+        },
+        "cost": "2.31ms",
+        "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
+      },
+      "source": "form"
+    },
+    {
+      "group": "任务中心",
+      "method": "GET",
+      "path": "/admin/v1/task/cron/incidents",
+      "title": "定时任务记录异常",
+      "description": "",
+      "auth": "接口权限",
+      "parameters": [
+        {
+          "name": "page",
+          "location": "Query",
+          "type": "integer",
+          "required": false,
+          "description": "页码",
+          "example": 1
+        },
+        {
+          "name": "per_page",
+          "location": "Query",
+          "type": "integer",
+          "required": false,
+          "description": "每页条数",
+          "example": 10
+        },
+        {
+          "name": "task_code",
+          "location": "Query",
+          "type": "string",
+          "required": false,
+          "description": "任务编码片段",
+          "example": "cron:file-access-flush"
+        },
+        {
+          "name": "phase",
+          "location": "Query",
+          "type": "string",
+          "required": false,
+          "description": "start=开始登记失败，finish=结束记账异常",
+          "example": "finish"
+        },
+        {
+          "name": "start_time",
+          "location": "Query",
+          "type": "string",
+          "required": false,
+          "description": "开始时间",
+          "example": "2026-09-01 00:00:00"
+        },
+        {
+          "name": "end_time",
+          "location": "Query",
+          "type": "string",
+          "required": false,
+          "description": "结束时间",
+          "example": "2026-09-30 23:59:59"
+        }
+      ],
+      "responseExample": {
+        "code": 0,
+        "msg": "OK",
+        "data": {
+          "available": true,
+          "incidents": {
+            "start_count": 0,
+            "finish_count": 1,
+            "total": 1,
+            "page": 1,
+            "per_page": 10,
+            "items": [
+              {
+                "id": "540b42dc-a8fc-4d33-89dd-82c8e2e4468a",
+                "task_code": "cron:file-access-flush",
+                "phase": "finish",
+                "run_id": 42,
+                "attempts": 3,
+                "occurred_at": "2026-09-16T10:20:30+08:00",
+                "reason": "deadlock",
+                "mysql_code": 1213
+              }
+            ]
+          }
         },
         "cost": "2.31ms",
         "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
@@ -8478,8 +13192,13 @@
     "管理员",
     "权限菜单",
     "组织角色",
+    "工单中心",
+    "流程管理",
+    "文章内容",
+    "公共标签",
     "产品示例",
     "系统配置",
+    "AI 供应商",
     "字典",
     "文件中心",
     "通知导出",

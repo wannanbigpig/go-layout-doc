@@ -63,3 +63,19 @@ export function validateDocumentation(documentation, expectedVersion) {
     assertCatalog(documentation.openapi, documentation.apiCatalog)
     return documentation
 }
+
+
+// 旧版本未声明查询数组编码时，沿用原来的 CSV 示例。
+export function queryPairs({ name, example, queryEncoding }) {
+    if (Array.isArray(example)) {
+        if (queryEncoding === 'repeat') return example.map((value) => [name, String(value)])
+        return [[name, example.join(',')]]
+    }
+    return [[name, typeof example === 'object' ? JSON.stringify(example) : String(example)]]
+}
+
+export function queryExample(parameter) {
+    const pairs = queryPairs(parameter)
+    if (parameter.queryEncoding === 'repeat') return pairs.map(([name, value]) => `${name}=${value}`).join('&')
+    return pairs[0][1]
+}

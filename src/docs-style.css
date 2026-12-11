@@ -168,14 +168,14 @@ pre, code, kbd { font-family: var(--docs-mono); }
 .docs-search kbd { padding: 2px 6px; border: 1px solid var(--docs-line); border-radius: 4px; color: var(--docs-muted); background: var(--docs-soft); font-size: 11px; }
 .docs-sidebar nav { margin-top: 28px; }
 .nav-group { display: block; margin: 25px 10px 9px; color: var(--docs-muted); font: 700 11px var(--docs-mono); letter-spacing: .12em; text-transform: uppercase; }
-.docs-sidebar nav button { width: 100%; display: grid; grid-template-columns: 26px 1fr; align-items: center; gap: 8px; padding: 10px 12px; border: 0; border-radius: 7px; color: var(--docs-text); text-align: left; background: transparent; cursor: pointer; transition: background .18s, color .18s; }
-.docs-sidebar nav button > span { color: var(--docs-muted); font: 650 11px var(--docs-mono); }
-.docs-sidebar nav button div { min-width: 0; display: grid; gap: 3px; }
-.docs-sidebar nav button b { font-size: 13px; font-weight: 620; }
-.docs-sidebar nav button small { overflow: hidden; color: var(--docs-muted); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
-.docs-sidebar nav button:hover { color: var(--docs-ink); background: var(--docs-soft); }
-.docs-sidebar nav button.active { color: var(--docs-primary); background: var(--docs-primary-soft); box-shadow: inset 3px 0 var(--docs-primary); }
-.docs-sidebar nav button.active > span, .docs-sidebar nav button.active small { color: var(--docs-primary); }
+.docs-sidebar nav :is(button, a) { text-decoration: none; width: 100%; display: grid; grid-template-columns: 26px 1fr; align-items: center; gap: 8px; padding: 10px 12px; border: 0; border-radius: 7px; color: var(--docs-text); text-align: left; background: transparent; cursor: pointer; transition: background .18s, color .18s; }
+.docs-sidebar nav :is(button, a) > span { color: var(--docs-muted); font: 650 11px var(--docs-mono); }
+.docs-sidebar nav :is(button, a) div { min-width: 0; display: grid; gap: 3px; }
+.docs-sidebar nav :is(button, a) b { font-size: 13px; font-weight: 620; }
+.docs-sidebar nav :is(button, a) small { overflow: hidden; color: var(--docs-muted); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.docs-sidebar nav :is(button, a):hover { color: var(--docs-ink); background: var(--docs-soft); }
+.docs-sidebar nav :is(button, a).active { color: var(--docs-primary); background: var(--docs-primary-soft); box-shadow: inset 3px 0 var(--docs-primary); }
+.docs-sidebar nav :is(button, a).active > span, .docs-sidebar nav :is(button, a).active small { color: var(--docs-primary); }
 .nav-empty { margin: 28px 10px; color: var(--docs-muted); font-size: 13px; }
 .docs-version { display: flex; align-items: flex-start; gap: 9px; margin: 34px 10px 0; padding-top: 20px; border-top: 1px solid var(--docs-line); color: var(--docs-muted); font-size: 11px; line-height: 1.6; }
 .docs-version i { width: 8px; height: 8px; margin-top: 4px; border-radius: 50%; background: var(--docs-green); box-shadow: 0 0 0 4px rgba(16,185,129,.15); }
@@ -288,9 +288,9 @@ pre, code, kbd { font-family: var(--docs-mono); }
 .token.regex, .token.important, .token.variable { color: #fbbf24; }
 
 .doc-pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 70px; padding-top: 24px; border-top: 1px solid var(--docs-line); }
-.doc-pager button { min-height: 84px; display: grid; gap: 8px; padding: 16px 18px; border: 1px solid var(--docs-line); border-radius: 9px; text-align: left; background: var(--docs-card-bg); cursor: pointer; transition: all .2s; }
-.doc-pager button:last-child { text-align: right; }
-.doc-pager button:hover { border-color: var(--docs-primary); background: var(--docs-soft); transform: translateY(-1px); }
+.doc-pager a { text-decoration: none; min-height: 84px; display: grid; gap: 8px; padding: 16px 18px; border: 1px solid var(--docs-line); border-radius: 9px; text-align: left; background: var(--docs-card-bg); cursor: pointer; transition: all .2s; }
+.doc-pager a:last-child { text-align: right; }
+.doc-pager a:hover { border-color: var(--docs-primary); background: var(--docs-soft); transform: translateY(-1px); }
 .doc-pager span { color: var(--docs-muted); font-size: 11px; }
 .doc-pager b { color: var(--docs-ink); font-size: 14px; font-weight: 630; }
 
@@ -338,5 +338,5 @@ pre, code, kbd { font-family: var(--docs-mono); }
   .doc-content h2 { margin-top: 40px; font-size: 22px; }
   .doc-content h3 { font-size: 17px; }
   .doc-pager { grid-template-columns: 1fr; gap: 10px; }
-  .doc-pager button:last-child { text-align: left; }
+  .doc-pager a:last-child { text-align: left; }
 }

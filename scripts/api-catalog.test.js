@@ -3,6 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { queryExample, queryPairs } from '../src/api-documentation.js'
 import { apiCatalog } from '../src/data/api-catalog.js'
 
 const endpoint = (method, path) => {
@@ -19,7 +20,7 @@ test('personal groups, export summary and notification deletion have usable cont
   assert.deepEqual(endpoint('POST', 'todo/group/move').requestBody, { id: 12, group_id: 3 })
   assert.equal(endpoint('POST', 'todo/group/move').responseExample.data.group_id, 3)
   assert.deepEqual(Object.keys(endpoint('GET', 'system/export/summary').responseExample.data).sort(),
-    ['total', 'pending', 'running', 'retrying', 'success', 'failed', 'canceled'].sort())
+    ['total', 'pending', 'running', 'retrying', 'success', 'failed', 'canceled', 'timeout', 'interrupted'].sort())
   assert.deepEqual(endpoint('POST', 'system/notification/delete').requestBody, { id: 15 })
 })
 
@@ -29,6 +30,8 @@ test('personal export detail uses its public ID and excludes operational identif
   assert.equal(detail.parameters[0].required, true)
   for (const item of [detail.responseExample.data, endpoint('GET', 'system/export/list').responseExample.data.data[0]]) {
     assert.match(item.public_id, /^[0-9a-f-]{36}$/)
+    assert.ok(Number.isInteger(item.status) && item.status >= 1 && item.status <= 8)
+    assert.ok([1, 2].includes(item.scene))
     for (const field of ['id', 'task_run_id', 'trigger_user_id', 'file_id', 'queue', 'error_message']) {
       assert.equal(field in item, false, `personal export must not advertise ${field}`)
     }
@@ -98,15 +101,91 @@ test('login, refresh and token-check samples match the response envelope', () =>
   assert.deepEqual(Object.keys(endpoint('GET', 'login-captcha').responseExample.data).sort(), ['answer', 'b64s', 'id'])
   for (const path of ['login', 'login/sms', 'auth/refresh']) {
     const data = endpoint('POST', path).responseExample.data
-    assert.deepEqual(Object.keys(data).sort(), ['access_token', 'expires_at', 'token_type'])
+    const expectedFields = path === 'auth/refresh'
+      ? ['access_token', 'expires_at', 'previous_session_id', 'token_type']
+      : ['access_token', 'expires_at', 'token_type']
+    assert.deepEqual(Object.keys(data).sort(), expectedFields)
     assert.equal(Number.isInteger(data.expires_at), true)
     assert.ok(data.expires_at > 1_000_000_000)
   }
   assert.deepEqual(endpoint('GET', 'auth/check-token').responseExample.data, { result: true })
 })
 
+test('article examples use numeric workflow values in filters, JSON bodies and responses', () => {
+  const list = endpoint('GET', 'article/list')
+  const status = list.parameters.find((item) => item.name === 'status')
+  assert.equal(status.type, 'integer')
+  assert.ok([1, 2, 3, 4, 5, 6].includes(status.example))
+  for (const path of ['article/create', 'article/update']) {
+    const write = endpoint('POST', path)
+    assert.equal(write.parameters.find((item) => item.name === 'visibility').type, 'integer')
+    assert.ok([1, 2, 3].includes(write.requestBody.visibility))
+  }
+
+  const detail = endpoint('GET', 'article/detail').responseExample.data
+  const actions = [1, 2, 3, 4, 5, 6, 7, 8]
+  for (const revision of [list.responseExample.data.data[0], detail]) {
+    assert.ok([1, 2, 3, 4, 5, 6].includes(revision.status))
+    assert.ok([1, 2, 3].includes(revision.visibility))
+    assert.ok(Array.isArray(revision.allowed_actions))
+    assert.ok(revision.allowed_actions.every((action) => action !== 1 && actions.includes(action)))
+  }
+  assert.ok(detail.history.length > 0)
+  assert.ok(detail.history.every((event) => actions.includes(event.action)))
+})
+
 test('array responses use data.result, consistent with the shared response writer', () => {
   for (const item of apiCatalog) {
     assert.equal(Array.isArray(item.responseExample?.data), false, `${item.method} ${item.path}`)
   }
+})
+
+test('probes, menu initialization and WebSocket examples use their protocol shapes', () => {
+  const probe = (path) => apiCatalog.find((item) => item.path === path).responseExample
+  assert.equal(probe('/ping'), 'pong')
+  const readiness = probe('/health/readiness')
+  assert.equal(readiness.dependencies.mysql.ready, true)
+  assert.equal(readiness.ready, true)
+  assert.ok(Array.isArray(endpoint('GET', 'admin-user/user-menu-info').responseExample.data.result))
+  assert.deepEqual(Object.keys(endpoint('POST', 'common/ws-ticket').responseExample.data), ['ticket'])
+  assert.equal(endpoint('GET', 'common/ws').responseExample, 'HTTP/1.1 101 Switching Protocols')
+})
+
+test('upload limits distinguish file size from the local multipart request budget', () => {
+  const options = endpoint('GET', 'system/file/upload/options').responseExample.data
+  assert.equal(options.max_file_size_mb, 10)
+  assert.equal(options.max_upload_body_mb, 256)
+  assert.equal(options.supports_direct_upload, false)
+})
+
+
+test('file-type query examples use CSV while JSON request bodies retain arrays', () => {
+  for (const path of ['system/file/list', 'system/file/trash/list']) {
+    const field = endpoint('GET', path).parameters.find((item) => item.name === 'file_type')
+    assert.equal(queryExample(field), '1,2')
+    assert.deepEqual(field.example, [1, 2])
+  }
+  assert.deepEqual(endpoint('POST', 'system/file/export').requestBody.file_type, [1, 2])
+  assert.equal(queryExample({ name: 'page', example: 0 }), '0')
+  assert.equal(queryExample({ name: 'keyword', example: 'a+b' }), 'a+b')
+})
+
+test('published menu and file request examples declare the backend query encoding', () => {
+  const roleIDs = endpoint('GET', 'position/detail').parameters.find((parameter) => parameter.name === 'role_ids')
+  assert.equal(roleIDs.queryEncoding, 'repeat')
+  assert.deepEqual(queryPairs(roleIDs), [['role_ids', '2'], ['role_ids', '3']])
+  for (const path of ['system/file/list', 'system/file/trash/list']) {
+    const type = endpoint('GET', path).parameters.find((parameter) => parameter.name === 'file_type')
+    assert.equal(type.queryEncoding, 'csv')
+  }
+})
+
+test('array queries retain endpoint-specific serialization in the table and cURL', () => {
+  const roleIds = { name: 'role_ids', example: [2, 3], queryEncoding: 'repeat' }
+  const types = { name: 'file_type', example: [1, 2], queryEncoding: 'csv' }
+  assert.equal(queryExample(roleIds), 'role_ids=2&role_ids=3')
+  assert.deepEqual(queryPairs(roleIds), [['role_ids', '2'], ['role_ids', '3']])
+  assert.equal(queryExample(types), '1,2')
+  assert.deepEqual(queryPairs(types), [['file_type', '1,2']])
+  assert.deepEqual(queryPairs({ name: 'file_type', example: [1, 2] }), [['file_type', '1,2']])
 })

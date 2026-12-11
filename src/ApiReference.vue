@@ -27,7 +27,7 @@
       <dl class="source-details">
         <dt>后端版本</dt><dd>{{ source.tag }}（{{ source.state === 'tagged' ? '已核对 Tag' : '开发候选' }}）</dd>
         <dt>后端提交</dt><dd><code>{{ source.commit }}</code><span v-if="source.dirty"> · 含未提交修改</span></dd>
-        <dt>配套管理后台</dt><dd>{{ source.frontend?.tag || '尚无兼容的正式 Tag' }}</dd>
+        <dt>配套管理后台</dt><dd>{{ source.frontend?.tag || frontendStatus || '尚无兼容的正式 Tag' }}</dd>
         <template v-if="source.frontend"><dt>管理后台提交</dt><dd><code>{{ source.frontend.commit }}</code><span v-if="source.frontend.dirty"> · 含未提交修改</span></dd></template>
         <dt>后端支持的管理后台</dt><dd>{{ rangeText(source.compatibility.frontend) }}</dd>
         <template v-if="source.compatibility.backend"><dt>管理后台支持的后端</dt><dd>{{ rangeText(source.compatibility.backend) }}</dd></template>
@@ -47,8 +47,9 @@ import { computed, ref } from 'vue'
 import { marked } from 'marked'
 import DOMPurify from 'dompurify'
 import { filterErrorGroups } from './error-codes.js'
+import { upgradeLink } from './upgrade-links.js'
 
-const props = defineProps({ view: String, documentation: Object, source: Object, backHref: String })
+const props = defineProps({ frontendStatus: String, view: String, documentation: Object, source: Object, backHref: String })
 const emit = defineEmits(['close'])
 function closeReference(event) {
   if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
@@ -65,7 +66,7 @@ const upgradeHTML = computed(() => {
   for (const link of template.content.querySelectorAll('a[href]')) {
     const href = link.getAttribute('href')
     if (href.startsWith('#')) continue
-    link.href = new URL(href, `${props.source.repository}/blob/${props.source.ref}/docs/upgrades/`).href
+    link.href = upgradeLink(href, props.source)
     link.target = '_blank'; link.rel = 'noopener noreferrer'
   }
   return template.innerHTML

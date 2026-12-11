@@ -30,6 +30,8 @@ Gin Layout 的权限不是“给用户勾几个接口”这么简单。它把页
 
 权限写操作会在事务内更新数据库关系并同步受影响用户的最终策略。多实例部署还会使用 MySQL 权限版本和 Redis 通知协调本机缓存；版本读取或策略重载失败时采用 fail-closed，也就是拒绝而不是放行。
 
+文章管理的「提交审核」与「立即发布」可以分别授予。`article:submit` 将草稿送审，等独立审核人处理。`article:publishImmediately` 可以在其数据权限范围内跳过人工审核，按稿件已保存的阅读范围立即发布。操作历史分别记录自动审核通过和立即发布。
+
 ## 五类安全策略
 
 路由的真实安全策略定义在 `internal/routers/catalog.go`，子路由默认继承所属 `RouteGroupDef`：
@@ -37,12 +39,12 @@ Gin Layout 的权限不是“给用户勾几个接口”这么简单。它把页
 | 策略 | 含义 | `api.is_auth` 投影 |
 | --- | --- | --- |
 | `SecurityPublic` | 完全公开 | `0` |
-| `SecurityRefreshCookie` | 使用 Refresh Cookie，不使用 Access Token | `0` |
+| `SecurityRefreshCookie` | 校验 Refresh Cookie | `0` |
 | `SecurityWebSocketTicket` | 使用一次性 WebSocket Ticket | `0` |
-| `SecurityAccessToken` | 只要求登录 | `1` |
-| `SecurityAccessTokenPermission` | 登录后继续校验接口权限 | `2` |
+| `SecurityAccessToken` | 仅校验访问令牌 | `1` |
+| `SecurityAccessTokenPermission` | 校验访问令牌及接口权限 | `2` |
 
-`api.is_auth` 只是兼容展示字段，不是真实配置入口。特别是 `RefreshCookie` 和 `WebSocketTicket` 虽然投影为 `0`，也不能理解为公开接口。
+`api.is_auth=0` 表示不校验访问令牌。调用方仍要查看路由策略，确定是否须携带刷新 Cookie 或一次性 WebSocket 票据。`menu.is_auth` 控制菜单授权，`0` 表示登录可见，`1` 表示需要授权。
 
 管理后台的大部分业务接口都在 `adminPermissionGroup` 下，继承 `SecurityAccessTokenPermission`：
 

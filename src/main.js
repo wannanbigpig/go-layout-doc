@@ -1,7 +1,7 @@
-import { createApp } from 'vue'
+import { createApp, createSSRApp } from 'vue'
 import './style.css'
 import App from './App.vue'
 
-const app = createApp(App)
-
-app.mount('#app')
+const root = document.querySelector('#app')
+const createSiteApp = root.hasAttribute('data-prerendered') ? createSSRApp : createApp
+createSiteApp(App).mount(root)

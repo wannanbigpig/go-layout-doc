@@ -10,18 +10,20 @@
       </label>
       <button type="button" :disabled="loading" @click="$emit('refresh')">检查新版本</button>
     </div>
-    <p v-if="loading" role="status">正在读取 {{ selected }} 的版本资料…</p>
+    <p v-if="loading" role="status">正在读取版本资料…</p>
     <p v-if="error" role="alert">{{ error }}</p>
+    <button v-if="missingSnapshot" type="button" @click="$emit('change', 'current')">打开当前内置版本</button>
     <p v-if="discoveryError" role="status">暂时无法检查新版本：{{ discoveryError }}。<template v-if="source">正在显示 {{ source.tag }} 的已读取资料。</template></p>
     <div v-if="source" class="api-version-pair">
       <div><span>后端接口版本</span><b>{{ source.tag }}</b><small v-if="source.state !== 'tagged'">待发布</small></div>
       <div>
         <span>配套管理后台 Tag</span>
         <a v-if="source.frontend?.state === 'tagged'" :href="`${source.frontend.repository}/tree/${source.frontend.tag}`" target="_blank" rel="noreferrer">{{ source.frontend.tag }}</a>
-        <b v-else>{{ source.frontend?.tag || '尚无兼容的正式 Tag' }}</b>
+        <b v-else>{{ source.frontend?.tag || frontendStatus || '尚无兼容的正式 Tag' }}</b>
         <small v-if="source.frontend && source.frontend.state !== 'tagged'">待发布</small>
       </div>
     </div>
+    <p v-if="source?.frontend && frontendStatus" role="status">{{ frontendStatus }}</p>
     <p v-if="source">目录对应后端 {{ source.tag }}。<template v-if="source.frontend">配套管理后台为 {{ source.frontend.tag }}。</template><template v-if="source.state !== 'tagged' || (source.frontend && source.frontend.state !== 'tagged')">当前包含开发候选。</template><template v-else-if="source.frontend">双方声明的兼容范围已核对。</template></p>
     <div v-if="source" class="api-contract-links">
       <a :href="href('openapi')" @click="openReference($event, 'openapi')">查看 OpenAPI</a>
@@ -33,7 +35,7 @@
 </template>
 
 <script setup>
-defineProps({ source: Object, selected: String, versions: Array, loading: Boolean, error: String, discoveryError: String, currentTag: String, currentState: String, href: Function })
+defineProps({ source: Object, selected: String, versions: Array, loading: Boolean, error: String, discoveryError: String, missingSnapshot: Boolean, frontendStatus: String, currentTag: String, currentState: String, href: Function })
 const emit = defineEmits(['change', 'refresh', 'reference'])
 function openReference(event, name) {
   if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return

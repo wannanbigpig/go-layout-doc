@@ -5,7 +5,7 @@ import { useGuideContent, guideHref } from '../src/guide-content.js'
 test('internal guide links support new tabs and anchors without a website version', () => {
   const files = { overview: 'README.md', permissions: 'permissions.md' }
   assert.equal(guideHref('?guide=permissions', files), '?guide=permissions')
-  assert.equal(guideHref('./README.md#section-1', files), '?guide=overview#section-1')
+  assert.equal(guideHref('./README.md#section-1', files), '/docs/#section-1')
   assert.equal(guideHref('https://external.invalid/README.md', files), 'https://external.invalid/README.md')
   assert.equal(guideHref('#section-2', files), '#section-2')
 })

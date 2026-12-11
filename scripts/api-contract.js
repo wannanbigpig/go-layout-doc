@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
+import { marked } from 'marked'
 import { parseVersion, compareVersions, assertRange, assertCatalog, validateDocumentation } from '../src/api-documentation.js'
 export { compareVersions, assertCatalog } from '../src/api-documentation.js'
 
@@ -10,6 +11,18 @@ const read = (root, name) => fs.readFileSync(path.join(root, name), 'utf8')
 const git = (root, ...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
 const repositories = { backend: 'https://github.com/wannanbigpig/gin-layout', frontend: 'https://github.com/wannanbigpig/go-admin-ui' }
 export const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex')
+
+function candidateUpgradeResources(backend, guide) {
+    const files = new Set()
+    if (backend.identity.state === 'development') {
+        marked.walkTokens(marked.lexer(guide), (token) => {
+            if (token.type !== 'link') return
+            const match = token.href.match(/^\.\.\/(BUSINESS_TAGS\.md|MIGRATE_COMMANDS\.md)(?:#.*)?$/)
+            if (match) files.add(match[1])
+        })
+    }
+    return Object.fromEntries([...files].sort().map((file) => [file, backend.read(`docs/${file}`)]))
+}
 
 function repositorySource(root, kind, requestedTag) {
     if (requestedTag) parseVersion(requestedTag.startsWith('v') ? requestedTag.slice(1) : '')
@@ -55,14 +68,18 @@ export function synchronize({ root, backendRoot, frontendRoot, backendTag, front
     const canonical = Object.fromEntries(['apiCatalog', 'apiGroups', 'authDescription'].map((key) => [key, backend.documentation[key]]))
     if (Object.keys(live).length && json(live) !== json(canonical)) throw new Error('Website catalog differs from canonical backend documentation')
     const catalog = json(canonical)
+    const upgradeResources = candidateUpgradeResources(backend, backend.upgradeGuide)
+    const resourceBytes = json(upgradeResources)
     const source = {
         backendVersion: backend.identity.version, ...Object.fromEntries(Object.entries(backend.identity).filter(([key]) => key !== 'version')),
         frontend: { ...frontend.identity, hashes: frontend.hashes },
         compatibility: { frontend: backend.compatibleFrontend, backend: frontend.compatibleBackend },
         schemaCoverage: 'routes-and-security',
-        hashes: { documentation: sha256(backend.documentationBytes), openapi: sha256(backend.openapi), catalog: sha256(catalog), errorCodes: sha256(backend.errorCodes), upgradeGuide: sha256(backend.upgradeGuide) }
+        upgradeResources: Object.keys(upgradeResources),
+        hashes: { documentation: sha256(backend.documentationBytes), openapi: sha256(backend.openapi), catalog: sha256(catalog), errorCodes: sha256(backend.errorCodes), upgradeGuide: sha256(backend.upgradeGuide), upgradeResources: sha256(resourceBytes) }
     }
-    const files = { 'documentation.json': backend.documentationBytes, 'openapi.yaml': backend.openapi, 'catalog.json': catalog, 'error-codes.json': backend.errorCodes, 'upgrade-guide.md': backend.upgradeGuide, 'source.json': json(source) }
+    source.snapshot = sha256(json(source))
+    const files = { 'documentation.json': backend.documentationBytes, 'openapi.yaml': backend.openapi, 'catalog.json': catalog, 'error-codes.json': backend.errorCodes, 'upgrade-guide.md': backend.upgradeGuide, 'upgrade-resources.json': resourceBytes, 'source.json': json(source) }
     for (const [name, bytes] of Object.entries(files)) {
         const target = path.join(root, 'public/api-current', name)
         fs.mkdirSync(path.dirname(target), { recursive: true })
@@ -88,10 +105,15 @@ export function checkContract(root, live, { backendRoot, frontendRoot, openapiPa
     assertRange(source.frontend.version, source.compatibility?.frontend, 'Backend → frontend')
     assertRange(source.backendVersion, source.compatibility?.backend, 'Frontend → backend')
     if (json(source) !== read(root, 'public/api-current/source.json')) throw new Error('API source identity differs; run sync:openapi')
+    const { snapshot, ...manifest } = source
+    if (snapshot !== sha256(json(manifest))) throw new Error('API snapshot identity differs; run sync:openapi')
     const directory = path.join(root, 'public/api-current')
-    for (const [name, hash] of [['documentation.json', 'documentation'], ['openapi.yaml', 'openapi'], ['catalog.json', 'catalog'], ['error-codes.json', 'errorCodes'], ['upgrade-guide.md', 'upgradeGuide']]) {
+    for (const [name, hash] of [['documentation.json', 'documentation'], ['openapi.yaml', 'openapi'], ['catalog.json', 'catalog'], ['error-codes.json', 'errorCodes'], ['upgrade-guide.md', 'upgradeGuide'], ['upgrade-resources.json', 'upgradeResources']]) {
         if (sha256(read(directory, name)) !== source.hashes[hash]) throw new Error(`API contract hash differs: ${name}`)
     }
+    const resourceBytes = read(directory, 'upgrade-resources.json')
+    const resources = JSON.parse(resourceBytes)
+    if (json(Object.keys(resources)) !== json(source.upgradeResources)) throw new Error('API upgrade resources differ from manifest')
     if (read(directory, 'catalog.json') !== json(live)) throw new Error('API catalog differs; run sync:openapi')
     if (read(root, 'src/data/api-documentation.json') !== read(directory, 'documentation.json')) throw new Error('Bundled API documentation differs; run sync:openapi')
     const documentation = validateDocumentation(JSON.parse(read(directory, 'documentation.json')), source.backendVersion)
@@ -109,7 +131,7 @@ export function checkContract(root, live, { backendRoot, frontendRoot, openapiPa
     if (backendRoot) {
         const backend = backendData(backendRoot, source.state === 'tagged' ? source.tag : '')
         const identity = { version: source.backendVersion, ...Object.fromEntries(Object.entries(source).filter(([key]) => ['tag', 'commit', 'dirty', 'state', 'ref', 'repository'].includes(key))) }
-        if (json(backend.identity) !== json(identity) || backend.openapi !== openapi || sha256(backend.documentationBytes) !== source.hashes.documentation || sha256(backend.errorCodes) !== source.hashes.errorCodes || sha256(backend.upgradeGuide) !== source.hashes.upgradeGuide || json(backend.compatibleFrontend) !== json(source.compatibility.frontend)) throw new Error('Backend source differs from documented API version; run sync:openapi')
+        if (json(backend.identity) !== json(identity) || backend.openapi !== openapi || sha256(backend.documentationBytes) !== source.hashes.documentation || sha256(backend.errorCodes) !== source.hashes.errorCodes || sha256(backend.upgradeGuide) !== source.hashes.upgradeGuide || json(backend.compatibleFrontend) !== json(source.compatibility.frontend) || json(candidateUpgradeResources(backend, backend.upgradeGuide)) !== resourceBytes) throw new Error('Backend source differs from documented API version; run sync:openapi')
     }
     if (frontendRoot) {
         const frontend = frontendData(frontendRoot, source.frontend.state === 'tagged' ? source.frontend.tag : '')

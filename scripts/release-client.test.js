@@ -15,6 +15,7 @@ function network() {
     calls.push(url)
     assert.equal(options.credentials, 'omit')
     assert.equal(options.headers?.Authorization, undefined)
+    if (new URL(url).pathname.endsWith('/releases')) assert.equal(options.cache, 'no-cache')
     const data = routes.get(url)
     if (data instanceof Response) return data.clone()
     if (data === undefined) throw new Error(`Unexpected URL: ${url}`)
@@ -49,8 +50,9 @@ test('release discovery paginates, caches for five minutes and supports forced r
   let time = 1000
   const storage = { getItem: (key) => stored.get(key), setItem: (key, value) => stored.set(key, value) }
   const url = 'https://api.github.com/repos/wannanbigpig/gin-layout/releases?per_page=100&page='
-  net.routes.set(url + 1, Array.from({ length: 100 }, (_, i) => release(`0.10.${i}`)))
-  net.routes.set(url + 2, [release('0.11.0')])
+  const next = 'https://api.github.com/repositories/42/releases?per_page=100&page=2'
+  net.routes.set(url + 1, Response.json([release('0.10.0')], { headers: { Link: `<${next}>; rel="next"` } }))
+  net.routes.set(next, [release('0.11.0')])
   const client = createReleaseClient({ fetcher: net.fetcher, storage, now: () => time })
   assert.equal((await client.list('backend'))[0].tag, 'v0.11.0')
   assert.equal(net.calls.length, 2)
@@ -65,9 +67,12 @@ test('invalid persisted metadata is discarded and rate limits remain visible', a
   const net = network(), url = 'https://api.github.com/repos/wannanbigpig/gin-layout/releases?per_page=100&page=1'
   net.routes.set(url, new Response('', { status: 403 }))
   const storage = { getItem: () => JSON.stringify({ at: 1000, entries: [{ tag: 'v9.0.0', version: '0.10.0' }] }) }
-  const client = createReleaseClient({ fetcher: net.fetcher, storage, now: () => 1000 })
+  let clock = 1000
+  const client = createReleaseClient({ fetcher: net.fetcher, storage, now: () => clock })
   await assert.rejects(client.list('backend'), /受限/)
   net.routes.set(url, [])
+  await assert.rejects(client.list('backend'), /受限/)
+  clock += 60_000
   assert.deepEqual(await client.list('backend'), [])
 })
 
@@ -107,4 +112,98 @@ test('newest compatible admin tag must satisfy both directions and its own sourc
   await assert.rejects(client.compatibleFrontend('0.10.0', range, entries, 'v0.11.0'), /未正式发布/)
   const mismatch = network(); mismatch.addTag('frontend', '0.10.2', { sourceVersion: '0.10.3' })
   await assert.rejects(createReleaseClient({ fetcher: mismatch.fetcher }).frontend('v0.10.2'), /package.json/)
+})
+
+test('manual refresh also respects GitHub retry and reset deadlines', async () => {
+  let clock = 100_000
+  let calls = 0
+  const client = createReleaseClient({
+    now: () => clock,
+    fetcher: async () => {
+      calls++
+      if (calls > 1) return Response.json([])
+      return new Response('', {
+        status: 429,
+        headers: {
+          'Retry-After': '10',
+          'X-RateLimit-Remaining': '0',
+          'X-RateLimit-Reset': '120'
+        }
+      })
+    }
+  })
+  await assert.rejects(client.list('backend'), /受限/)
+  clock += 11_000
+  await assert.rejects(client.list('frontend', true), /受限/)
+  assert.equal(calls, 1)
+  clock += 10_000
+  assert.deepEqual(await client.list('frontend', true), [])
+})
+
+test('simultaneous tabs share a single Release list per cache interval', async () => {
+  const net = network(), saved = new Map()
+  let time = 1000, queue = Promise.resolve()
+  const locks = { request: (_key, load) => (queue = queue.then(load)) }
+  const storage = { getItem: (key) => saved.get(key), setItem: (key, value) => saved.set(key, value) }
+  const options = { fetcher: net.fetcher, locks, storage, now: () => time }
+  const first = createReleaseClient(options), second = createReleaseClient(options)
+  net.routes.set('https://api.github.com/repos/wannanbigpig/gin-layout/releases?per_page=100&page=1', [release('0.10.0')])
+  await Promise.all([first.list('backend'), second.list('backend'), first.list('backend')])
+  assert.equal(net.calls.length, 1)
+  time += releaseCacheTTL
+  await Promise.all([second.list('backend'), first.list('backend')])
+  assert.equal(net.calls.length, 2)
+  await first.list('backend', true)
+  assert.equal(net.calls.length, 3)
+})
+
+test('manual and automatic refresh share the same in-flight Release request', async () => {
+  let calls = 0
+  const oldest = Promise.withResolvers()
+  const started = Promise.withResolvers()
+  const client = createReleaseClient({ fetcher: async () => {
+    if (++calls === 1) {
+      started.resolve()
+      return oldest.promise
+    }
+    return Response.json([release('0.11.1')])
+  } })
+  const automatic = client.list('backend')
+  await started.promise
+  const manual = client.list('backend', true)
+  oldest.resolve(Response.json([release('0.11.0')]))
+  const [first, joined] = await Promise.all([automatic, manual])
+  assert.equal(calls, 1)
+  assert.deepEqual(joined, first)
+  assert.equal((await client.list('backend', true))[0].tag, 'v0.11.1')
+  assert.equal((await client.list('backend'))[0].tag, 'v0.11.1')
+  assert.equal(calls, 2)
+})
+
+test('manual refresh can upgrade a pending cache check after another tab has refreshed', async () => {
+  const saved = new Map(), finishFirst = Promise.withResolvers(), firstStarted = Promise.withResolvers()
+  let calls = 0, time = 1000, queue = Promise.resolve()
+  const locks = { request: (_key, load) => (queue = queue.then(load)) }
+  const storage = { getItem: (key) => saved.get(key), setItem: (key, value) => saved.set(key, value) }
+  const fetcher = async () => {
+    if (++calls === 1) {
+      firstStarted.resolve()
+      return finishFirst.promise
+    }
+    time++
+    return Response.json([release('0.11.1')])
+  }
+  const options = { fetcher, locks, storage, now: () => time }
+  const first = createReleaseClient(options), second = createReleaseClient(options)
+  const shared = first.list('backend')
+  await firstStarted.promise
+  const cachedOrAutomatic = second.list('backend')
+  const manual = second.list('backend', true)
+  finishFirst.resolve(Response.json([release('0.11.0')]))
+  const [firstTab, automatic, forced] = await Promise.all([shared, cachedOrAutomatic, manual])
+  assert.equal(firstTab[0].tag, 'v0.11.0')
+  assert.equal(forced[0].tag, 'v0.11.1')
+  assert.deepEqual(automatic, forced)
+  assert.equal(calls, 2)
+  assert.equal((await first.list('backend'))[0].tag, 'v0.11.1')
 })

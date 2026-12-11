@@ -37,14 +37,25 @@ openssl rand -base64 32
 - 备份部署配置与密钥引用，不能把明文密钥写进普通工单。
 - 确认对象存储版本控制、生命周期或备份策略。
 
-### 2. 检查 migration
+### 2. 确认目标库与版本兼容性
+
+v0.11.0 使用新的数据库基准。v0.10.x 及更早版本没有原地升级路径。先确认目标库来源，再选择操作。
+
+| 目标库 | 操作 |
+| --- | --- |
+| 需要保留数据的旧库 | 保留原后端、管理端和数据库组合。体验 v0.11.0 时另建空库，使用独立配置和队列命名空间。 |
+| 全新空库 | 核对目标主机和库名后，执行下方迁移及元数据同步步骤。 |
+| 明确可以清空的旧开发库 | 停止旧进程，备份并验证可恢复，核对目标库名后按对应版本升级说明交互执行 `command init-system`，然后验证新库。 |
+| 已由 v0.11.0 新基准初始化的库 | 核对建库记录、实际表结构和初始数据。仅在目标版本提供向上迁移路径时执行所需迁移。 |
+
+新旧基准可能显示相同的时间戳游标。游标本身不足以证明兼容，手工 `migrate force` 会跳过实际 SQL。以下为全新空库或已确认兼容版本的检查命令。
 
 ```bash
 go run main.go -c ./config.yaml command migrate check
 go run main.go -c ./config.yaml command migrate version
 ```
 
-先在预发布环境验证，再执行：
+对应安装或升级路径在预发布环境验证后，对已核对的目标库执行迁移。
 
 ```bash
 go run main.go -c ./config.yaml command migrate up
@@ -83,6 +94,8 @@ go run main.go -c ./config.yaml command task sync-definitions
 4. 发布前端静态资源。
 
 如果版本修改了 Redis namespace、消息格式、任务载荷或密钥派生规则，不要让新旧版本长时间混跑。应在 Release Notes 中明确停机或协调重启窗口。
+
+v0.11.0 的权限版本与行级数据权限缓存按 MySQL 目标隔离。升级或切换 `mysql.enable`、`mysql.host`、`mysql.port`、`mysql.database` 时，协调重启 `service`、`worker` 和 `cron` 后再恢复流量。同一 MySQL 目标的连接池设置及账号凭据支持热更新。
 
 ### 5. 验证
 
@@ -152,7 +165,7 @@ curl https://example.com/health/readiness
 | 后端 gin-layout | `internal/global/common.go` 的 `Version` | service/worker/cron 共用二进制、迁移、完整 API 文档、OpenAPI、错误码 |
 | 管理端 x-l-admin-vue3 | `package.json` 的 `version` | 静态资源和 `build-info.json` |
 
-后端与管理端分别打 `vMAJOR.MINOR.PATCH`（预发布可用 `-rc.1`），不强制版本数字一致。官网随文档更新部署，不维护独立版本号、Release 或历史文档 revision。兼容性看 `docs/release.json` 声明的对端范围 `[min, maxExclusive)`，以及对应版本的升级说明；部署前同时满足两端范围。当前候选组合是后端和管理端 `>=0.10.0 <0.11.0`；官网 API 页面显示后端接口版本和经过核对的管理端具体 Tag，而不只显示范围。
+后端与管理端分别打 `vMAJOR.MINOR.PATCH`（预发布可用 `-rc.1`），不强制版本数字一致。官网随文档更新部署，不维护独立版本号、Release 或历史文档 revision。兼容性看 `docs/release.json` 声明的对端范围 `[min, maxExclusive)`，以及对应版本的升级说明；部署前同时满足两端范围。v0.11.0 的后端与管理端均声明对端兼容范围 `>=0.11.0 <0.12.0`。官网 API 页面显示所选后端版本及经过核对的管理端具体 Tag。
 
 修复提升 patch，兼容功能提升 minor。破坏性变更在 `0.x` 提升 minor，`>=1.0.0` 提升 major；预发布与正式发布可以共享 core version。源码版本不带时间戳或 build metadata。构建提交、时间、dirty 状态单独记录；开发构建不能作为正式版本凭证。
 
@@ -213,13 +226,13 @@ node scripts/generate-api-documentation.mjs --check
 
 官网访问时查询后端和管理端的公开 GitHub Release 列表；只接受 `vMAJOR.MINOR.PATCH` 的正式发布，排除草稿和预发布，按 SemVer 选择最新后端。解析真实 Tag 提交后加载完整文档，再按双方 `[min, maxExclusive)` 范围选择最新兼容的管理端正式 Tag；双方版本号不必相同。缺少兼容管理端时明确提示，后端文档仍可阅读。Tag 与源码版本、文档版本或发布兼容声明不一致时拒绝显示。
 
-页面打开且可见时每 5 分钟检查，回到页面时也检查；“检查新版本”可立即刷新。版本列表缓存 5 分钟。手动选择或含 `apiVersion` 的链接固定所选版本，后续检测不自动跳到最新；例如 `/api/?apiVersion=v0.10.0&adminVersion=v0.10.2&view=upgrade`，其中 Tag 必须真实发布且相互兼容。`view` 可选 `openapi`、`errors`、`upgrade`、`versions`；阅读页链接支持刷新、分享和新标签页。
+页面打开且可见时每 5 分钟检查，回到页面时也检查。自动检查复用五分钟内的同源缓存，支持 Web Locks 的浏览器会合并多个标签页的并发请求。“检查新版本”可立即刷新。版本列表缓存 5 分钟。手动选择或含 `apiVersion` 的链接固定所选版本，后续检测不自动跳到最新；例如 `/api/?apiVersion=v0.10.0&adminVersion=v0.10.2&view=upgrade`，其中 Tag 必须真实发布且相互兼容。`view` 可选 `openapi`、`errors`、`upgrade`、`versions`。阅读页链接支持刷新、分享和新标签页。内置资料分享链接会加入快照指纹。指纹与当前官网内置资料不同时，页面提示该快照已不可用，读者可选择打开当前内置版本。
 
 首次部署本功能后，新增符合此契约的后端/管理端正式 Release 无需重建官网即可被发现。仅推送 Tag、源码版本号变化或部署到服务器都不等同于正式 Release。GitHub 查询是公开只读请求，不在浏览器放 token；需要可访问 `api.github.com` 和 `raw.githubusercontent.com`。网络失败或限流会明确提示；无指定 Tag 时保留已标示来源的本地文档，指定版本无法验证时不显示其他版本冒充。这里检测已发布版本，不推断线上实际部署版本；部署身份仍通过后端 `version --json` 和管理端 `build-info.json` 核对。
 
 #### 本地文档与离线快照
 
-官网构建保留一组有明确来源的内置文档。运行 `npm run sync:openapi`，从后端的版本文档和管理端源码保存 `src/data/api-source.json`、`src/data/api-documentation.json`、业务目录快照、`docs/openapi.snapshot.yaml` 和 `public/api-current/`。`BACKEND_ROOT`、`FRONTEND_ROOT` 可指定源码根目录；可选 `OPENAPI_PATH` 必须与声明的后端来源一致。不存在的来源或目录、版本、兼容范围不一致时失败。
+官网构建保留一组有明确来源的内置文档。运行 `npm run sync:openapi`，从后端的版本文档和管理端源码保存 `src/data/api-source.json`、`src/data/api-documentation.json`、业务目录快照、`docs/openapi.snapshot.yaml` 和 `public/api-current/`。内置开发候选引用的业务标签和迁移说明随同一快照打包。`BACKEND_ROOT`、`FRONTEND_ROOT` 可指定源码根目录；可选 `OPENAPI_PATH` 必须与声明的后端来源一致。不存在的来源或目录、版本、兼容范围不一致时失败。
 
 ```bash
 # Tag 必须存在于对应仓库；版本文档需已提交到后端 Tag。

@@ -32,7 +32,7 @@
 | `config_key` | 唯一参数键 | 使用 `领域.名称`，如 `product.export_enabled` |
 | `config_name_i18n` | 管理端名称 | 至少提供 `zh-CN` 或 `en-US` |
 | `config_value` | 实际值，数据库中是文本 | 必须符合 `value_type` |
-| `value_type` | `string`、`number`、`bool`、`json` | 决定写入时的格式校验 |
+| `value_type` | 1=文本、2=数字、3=布尔、4=JSON | 决定写入时的格式校验 |
 | `group_code` | 参数分组 | 使用稳定领域名，如 `product` |
 | `is_sensitive` | 是否敏感 | 密钥、Token、供应商凭证必须为 `1` |
 | `is_visible` | 是否在通用参数页展示 | 专属配置通常设为 `0` |
@@ -57,13 +57,10 @@
 | `todo.reminder_lead_minutes` | `number` | `1440` | 提前提醒分钟数 |
 | `todo.reminder_catchup_minutes` | `number` | `10080` | Cron 恢复后的补偿窗口 |
 | `audit.sensitive_fields` | `json` | JSON 对象 | 请求日志脱敏字段 |
-| `storage.active_driver` | `string` | `local` | 当前文件存储驱动 |
-| `storage.config` | `json` | JSON 对象 | 文件存储详细配置 |
-| `sms.config` | `json` | JSON 对象 | 短信供应商、模板与 OTP 策略 |
 
 `audit.sensitive_fields`、`storage.*`、`sms.config` 是专属管理参数，不能通过通用系统参数写接口修改。它们分别由请求日志脱敏、存储配置和短信配置专用接口维护。
 
-供应商凭据使用 `security.credential_encryption_key` 派生密钥加密，不应作为普通 `sys_config` 明文值维护。短信和存储的配置、测试及二次开发分别见[短信供应商扩展](?guide=sms-providers)和[存储供应商扩展](?guide=storage-providers)。
+供应商凭据使用 `security.credential_encryption_key` 派生密钥加密，不应作为普通 `sys_config` 明文值维护。短信和存储的配置、测试及二次开发分别见[短信供应商扩展](./sms-providers.md)和[存储供应商扩展](./storage-providers.md)。
 
 ## 在管理端新增普通参数
 
@@ -107,7 +104,7 @@ Content-Type: application/json
     "en-US": "Product Export Enabled"
   },
   "config_value": "false",
-  "value_type": "bool",
+  "value_type": 3,
   "group_code": "product",
   "is_sensitive": 0,
   "is_visible": 1,
@@ -186,7 +183,7 @@ if item.ValueType != model.SysConfigValueTypeBool {
 type ConfigCacheItem struct {
     ConfigKey   string
     ConfigValue string
-    ValueType   string
+    ValueType   uint8
     GroupCode   string
     IsSensitive uint8
 }
@@ -196,7 +193,7 @@ type ConfigCacheItem struct {
 
 ### 数字参数要再做范围校验
 
-`value_type=number` 只保证它能解析为数字，不知道业务允许范围。比如导出最大行数：
+`value_type=2`（数字） 只保证它能解析为数字，不知道业务允许范围。比如导出最大行数：
 
 ```go
 const ProductExportMaxRowsConfigKey = "product.export_max_rows"
@@ -233,7 +230,7 @@ INSERT INTO `sys_config`
    `is_sensitive`, `is_visible`, `manage_tab`, `status`, `sort`, `remark`,
    `created_at`, `updated_at`, `deleted_at`)
 VALUES
-  ('product.export_enabled', 'false', 'bool', 'product', 1,
+  ('product.export_enabled', 'false', 3, 'product', 1,
    0, 1, '', 1, 50, '是否允许提交产品导出任务', NOW(), NOW(), 0)
 ON DUPLICATE KEY UPDATE `updated_at` = VALUES(`updated_at`);
 
@@ -320,7 +317,7 @@ Authorization: Bearer <access_token>
   "data": {
     "config_key": "product.export_enabled",
     "config_value": "false",
-    "value_type": "bool",
+    "value_type": 3,
     "group_code": "product",
     "is_sensitive": 0
   },
@@ -341,13 +338,12 @@ const enabled = response.data.config_value === 'true'
 
 ## 缓存与生效时机
 
-系统参数读取使用进程内缓存：
+系统参数缓存随 `cache.driver` 切换：
 
-1. 第一次读取发现缓存未加载时，从 MySQL 查询全部启用参数。
-2. 创建、更新、删除参数后，当前进程立即刷新缓存。
-3. 当前进程通过 Redis Pub/Sub 通知其他实例刷新。
-4. 订阅异常时仍有周期 reconcile 回源补偿。
-5. 新缓存加载失败时保留旧缓存，不用半成品覆盖当前运行状态。
+- `memory` 从 MySQL 加载已启用参数的进程内快照。创建、更新或删除参数后重载快照。加载失败时保留旧快照。
+- `redis` 按参数键缓存普通值，缓存键包含当前世代，条目有效期为 30 秒。保存配置成功后切换世代，让后续读请求按需从 MySQL 回填。当前实例遇到 Redis 读写失败时直接回源，待成功更新世代后恢复共享缓存。
+- 两种模式下，敏感参数的实际值始终从 MySQL 读取。对外的 `value` 接口也从同一条数据库记录决定值和脱敏状态。
+- 启用 Redis 时通过 Pub/Sub 通知其他实例更新本地运行时规则。周期回源补偿漏收的通知，memory 模式也会定期刷新本机快照。
 
 管理端“刷新缓存”接口：
 
@@ -387,11 +383,10 @@ Content-Type: application/json
 
 `is_visible=0` 的参数默认不会出现在通用系统参数列表。`manage_tab` 不为空的参数由专属 Tab 管理，例如：
 
-- `storage.active_driver` / `storage.config` → 存储配置。
-- `audit.sensitive_fields` → 请求日志脱敏配置。
-- `sms.config` → 短信配置。
+- `audit.sensitive_fields` 在 `sys_config` 中保存，由请求日志脱敏配置页面管理。
+- 存储和短信分别保存到 `sys_storage_config` 和 `sys_sms_config`，由对应专属页面管理。
 
-这些 Key 被通用写接口显式拒绝，防止绕过专属接口的权限和字段校验。
+历史键 `storage.active_driver`、`storage.config` 和 `sms.config` 仍用于兼容读取。通用写接口拒绝这些专属配置的 Key，防止绕过专属接口的权限和字段校验。
 
 ## 值类型与常见错误
 

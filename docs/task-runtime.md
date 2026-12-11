@@ -44,7 +44,7 @@ go run main.go -c ./config.yaml command task scan-async
 go run main.go -c ./config.yaml command task scan-cron
 ```
 
-这不是数据库重建场景，不要运行 `init-system`。
+新增任务只需同步定义。整库重建仅通过带备份与目标库确认的运维 CLI `init-system` 执行，任务中心不提供该操作。
 
 ## 为什么当前只允许一个 Cron 实例
 
@@ -67,7 +67,9 @@ go run main.go -c ./config.yaml command task scan-cron
 - **运行明细**：一次具体执行的状态、耗时、错误和重试关系。
 - **统计趋势**：在筛选时间段内成功、失败、超时、取消和中断的聚合。
 
-统计卡片用于发现问题，运行明细才是诊断入口。点击失败、超时或中断统计时，应带状态与当前筛选条件跳转到对应明细列表。
+点击失败、超时或中断统计时，明细列表沿用状态、任务编码、任务类型、来源和统计对应的完成时间。新接口返回带时区的 `detail_start_at` 和 `detail_end_at`，旧版兼容字段仍按服务端时区返回。调用 `/admin/v1/task/run/list` 时优先将带时区的时间传入 `start_time` 和 `end_time`。
+
+对运行中的任务提交取消后，状态先显示 9=取消中。Worker 确认后才记为 5=已取消。如果任务先完成，则保留实际执行结果。已删除的排队任务可直接进入 5=已取消。
 
 ## 幂等、重试和通知
 

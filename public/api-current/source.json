@@ -1,40 +1,46 @@
 {
-  "backendVersion": "0.10.3",
-  "tag": "v0.10.3",
-  "commit": "ae206a281e68d06cd66e62d96689de230fcd166b",
+  "backendVersion": "0.11.0",
+  "tag": "v0.11.0",
+  "commit": "cf86b24a821abb4b8e44c2f9b159156d604eefc5",
   "dirty": false,
-  "state": "tagged",
-  "ref": "v0.10.3",
+  "state": "development",
+  "ref": "cf86b24a821abb4b8e44c2f9b159156d604eefc5",
   "repository": "https://github.com/wannanbigpig/gin-layout",
   "frontend": {
-    "version": "0.10.3",
-    "tag": "v0.10.3",
-    "commit": "9b95cf66ddc03a17be376ece1cd0b56673033c1d",
+    "version": "0.11.0",
+    "tag": "v0.11.0",
+    "commit": "42ed4e15551a62b776f489355c0324b3736cbe4f",
     "dirty": false,
-    "state": "tagged",
-    "ref": "v0.10.3",
+    "state": "development",
+    "ref": "42ed4e15551a62b776f489355c0324b3736cbe4f",
     "repository": "https://github.com/wannanbigpig/go-admin-ui",
     "hashes": {
-      "package": "6aca5a1fc2d0d8ad12bbae293f78d3c1310ce6bfa32c330cd6d02a77bf2708fc",
-      "release": "b397032a34ff19f6901a8adac6a1bcece9b650741680378fd6961b3c4df2f478"
+      "package": "6fe68154d680d7039b828be81c0a796ae314eb1a692256a6f46a20f45efab2a9",
+      "release": "fec676b8fc88960866c26cb4e9d3786b8734fae38f926260c11eefaea326a5e0"
     }
   },
   "compatibility": {
     "frontend": {
-      "min": "0.10.0",
-      "maxExclusive": "0.11.0"
+      "min": "0.11.0",
+      "maxExclusive": "0.12.0"
     },
     "backend": {
-      "min": "0.10.0",
-      "maxExclusive": "0.11.0"
+      "min": "0.11.0",
+      "maxExclusive": "0.12.0"
     }
   },
   "schemaCoverage": "routes-and-security",
+  "upgradeResources": [
+    "BUSINESS_TAGS.md",
+    "MIGRATE_COMMANDS.md"
+  ],
   "hashes": {
-    "documentation": "b7ddacdbea19628fcc24f858e9acc3a2eb16baa0ac74cfb31c95abd7c9db4cd7",
-    "openapi": "f454ea225fb6842f437d23c0e9007d0346240f7a198b4711d2aeb47243dcb1eb",
-    "catalog": "686cd261abdebf71310b63b5acd34c176be8a652a23ce4da613a53dc2eb6eea7",
-    "errorCodes": "82169ff7d13601bed9a8d6864ab7a348b37137532b656a9d8202639370754413",
-    "upgradeGuide": "b09b202e7f229d295995718c23bc5ec3df299d16611f3fe4dc0265095d342846"
-  }
+    "documentation": "383e5d7e7111633d20b1b84ffa777cdecd79c23e4b5f878e3ab6476ef1707082",
+    "openapi": "111a46bf6fc96c17aaade65f597ff5095adfa5cc551255ef4d570ed569c500be",
+    "catalog": "70c78821fc0ce8d8a60103dd301c9af6c60b3235195411de087a9b1f7c8aa1ca",
+    "errorCodes": "d02a6edac471c4b1f2404f7dcaed71f7dc0c5e4af281c7e5825cfa2c6c1c2157",
+    "upgradeGuide": "d2bddba08551ef66fe6e0b6526c41c45321cfe9f3e846284d1bb2a4637116e2b",
+    "upgradeResources": "09b91268396129a98c8fd9c432e05db3b6a549957dbc67177c61064149d605b6"
+  },
+  "snapshot": "1c49155cbc599ed8b479745baca3a1e8645a322ba123ab55ad48fba71e997757"
 }

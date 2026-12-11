@@ -1,5 +1,16 @@
 import { ref } from 'vue'
 
+export const guideFiles = { overview: 'README.md', permissions: 'permissions.md', 'system-config': 'system-config.md', 'sms-providers': 'sms-providers.md', 'storage-providers': 'storage-providers.md', 'task-runtime': 'task-runtime.md', 'deployment-upgrades': 'deployment-upgrades.md' }
+
+export function guidePath(id, hash = '') {
+  return (id === 'overview' ? '/docs/' : `/docs/${id}/`) + hash
+}
+
+export function resolveGuide(location) {
+  const requested = new URLSearchParams(location.search).get('guide') || location.pathname.split('/')[2]
+  return Object.hasOwn(guideFiles, requested) ? requested : 'overview'
+}
+
 export function guideHref(href, files) {
   if (/^[a-z][a-z\d+.-]*:/i.test(href) || href.startsWith('//')) return href
   const url = new URL(href, 'https://docs.invalid/docs/')
@@ -10,7 +21,9 @@ export function guideHref(href, files) {
     if (guide) url.searchParams.set('guide', guide)
   }
   if (!guide || !Object.hasOwn(files, guide)) return href
-  return url.search + url.hash
+  if (href.startsWith('?guide=')) return url.search + url.hash
+  url.searchParams.delete('guide')
+  return guidePath(guide) + url.search + url.hash
 }
 
 // 动态 import 无法取消；仅当前导航可提交正文、错误和加载状态。

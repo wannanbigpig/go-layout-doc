@@ -39,17 +39,17 @@
         <nav aria-label="文档目录">
           <template v-for="group in filteredGroups" :key="group.name">
             <span class="nav-group">{{ group.name }}</span>
-            <button
+            <a
               v-for="guide in group.guides"
               :key="guide.id"
-              type="button"
+              :href="guidePath(guide.id, guide.hash)"
               :class="{ active: guide.id === currentGuide.id }"
               :aria-current="guide.id === currentGuide.id ? 'page' : undefined"
-              @click="openGuide(guide.id, guide.hash)"
+              @click="followGuide($event, guide.id, guide.hash)"
             >
               <span>{{ guide.index }}</span>
               <div><b>{{ guide.title }}</b><small>{{ guide.snippet || guide.shortTitle }}</small></div>
-            </button>
+            </a>
           </template>
           <p v-if="searchLoading" class="nav-empty" role="status">正在搜索正文…</p>
           <p v-else-if="filteredGroups.length === 0" class="nav-empty" role="status">未找到匹配内容，请更换关键词。</p>
@@ -81,7 +81,7 @@
         </div>
 
         <Transition name="doc-fade" mode="out-in" @after-enter="handleContentReady">
-          <article :key="currentGuide.id" class="doc-article">
+          <article :key="currentGuide.id" class="doc-article" :data-guide="currentGuide.id">
             <div class="doc-meta">
               <span>{{ currentGuide.category }}</span>
               <span>{{ currentGuide.readingTime }} 分钟阅读</span>
@@ -96,12 +96,12 @@
               <span>教程内容加载失败，请重试。</span>
               <button type="button" @click="loadGuideContent(currentGuide.id)">重新加载</button>
             </div>
-            <div v-else class="doc-content" @click="handleContentClick" v-html="renderedContent"></div>
+            <div v-else class="doc-content" @click="handleContentClick" v-guide-html="renderedContent"></div>
 
             <footer class="doc-pager">
-              <button v-if="previousGuide" type="button" @click="openGuide(previousGuide.id)"><span>上一篇</span><b>← {{ previousGuide.title }}</b></button>
+              <a v-if="previousGuide" :href="guidePath(previousGuide.id)" @click="followGuide($event, previousGuide.id)"><span>上一篇</span><b>← {{ previousGuide.title }}</b></a>
               <span v-else></span>
-              <button v-if="nextGuide" type="button" @click="openGuide(nextGuide.id)"><span>下一篇</span><b>{{ nextGuide.title }} →</b></button>
+              <a v-if="nextGuide" :href="guidePath(nextGuide.id)" @click="followGuide($event, nextGuide.id)"><span>下一篇</span><b>{{ nextGuide.title }} →</b></a>
             </footer>
           </article>
         </Transition>
@@ -117,7 +117,7 @@
 </template>
 
 <script setup>
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onServerPrefetch, onUnmounted, ref, watch } from 'vue'
 import { marked } from 'marked'
 import DOMPurify from 'dompurify'
 import Prism from 'prismjs'
@@ -126,14 +126,22 @@ import 'prismjs/components/prism-bash.js'
 import 'prismjs/components/prism-yaml.js'
 import 'prismjs/components/prism-json.js'
 import 'prismjs/components/prism-sql.js'
-import { getPreferredTheme, initTheme, toggleTheme } from './theme.js'
-import { useGuideContent, guideHref } from './guide-content.js'
+import { useSiteTheme } from './theme.js'
+import { useGuideContent, guideFiles, guideHref, guidePath, resolveGuide } from './guide-content.js'
 import { useGuideSearch, searchGuides } from './guide-search.js'
 
-const theme = ref(typeof window !== 'undefined' ? getPreferredTheme() : 'light')
+const props = defineProps({ initialGuide: Object })
+const { theme, handleThemeToggle } = useSiteTheme()
 
-function handleThemeToggle() {
-  theme.value = toggleTheme()
+// Vue 会重新赋值 v-html。此处让接管后的正文节点继续存在。
+const vGuideHtml = {
+  getSSRProps: ({ value }) => ({ innerHTML: value }),
+  mounted(element, { value }) {
+    if (element.innerHTML !== value) element.innerHTML = value
+  },
+  updated(element, { value, oldValue }) {
+    if (value !== oldValue) element.innerHTML = value
+  }
 }
 
 const repositoryBase = 'https://github.com/wannanbigpig/go-layout-doc/blob/master/docs'
@@ -160,16 +168,15 @@ const guideContentLoaders = {
   'deployment-upgrades': () => import('../docs/deployment-upgrades.md?raw'),
 }
 
-const guideFiles = { overview: 'README.md', permissions: 'permissions.md', 'system-config': 'system-config.md', 'sms-providers': 'sms-providers.md', 'storage-providers': 'storage-providers.md', 'task-runtime': 'task-runtime.md', 'deployment-upgrades': 'deployment-upgrades.md' }
 const searchQuery = ref('')
 const { contents: searchContents, loading: searchLoading, error: searchError, load: loadSearchIndex, dispose: disposeSearch } = useGuideSearch(guideContentLoaders)
 const searchResults = computed(() => searchGuides(guides, searchContents.value, searchQuery.value))
 watch(searchQuery, (query) => { if (query) void loadSearchIndex() })
-const currentGuideId = ref(resolveGuideFromUrl())
+const currentGuideId = ref(props.initialGuide?.id || resolveGuide(window.location))
 const readingProgress = ref(0)
 const activeHeading = ref('')
-const outline = ref([])
-const renderedContent = ref('')
+const outline = ref(props.initialGuide?.outline || [])
+const renderedContent = ref(props.initialGuide?.html || '')
 const { loading: loadingContent, error: contentError, load: loadContent, dispose: disposeContent } = useGuideContent(guideContentLoaders, applyContent)
 
 let headingObserver = null
@@ -182,11 +189,6 @@ const filteredGroups = computed(() => {
   const matched = searchResults.value
   return ['开始', '核心教程', '扩展开发', '运维与发布'].map((name) => ({ name, guides: matched.filter((guide) => guide.group === name) })).filter((group) => group.guides.length)
 })
-
-function resolveGuideFromUrl() {
-  const requested = new URLSearchParams(window.location.search).get('guide')
-  return guides.some((guide) => guide.id === requested) ? requested : guides[0].id
-}
 
 // 统一的 Markdown 渲染管线：outline 收集与 HTML 锚点 ID 在编译时一对一生成，彻底杜绝正则错位
 function compileMarkdown(markdown) {
@@ -305,11 +307,18 @@ function setupHeadingObserver() {
   headings.forEach((h) => headingObserver.observe(h))
 }
 
+function followGuide(event, id, hash = '') {
+  if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+  event.preventDefault()
+  openGuide(id, hash)
+}
+
 function openGuide(id, hash = '') {
   if (!guides.some((guide) => guide.id === id)) return
   currentGuideId.value = id
   const url = new URL(window.location.href)
-  url.searchParams.set('guide', id)
+  url.pathname = guidePath(id)
+  url.searchParams.delete('guide')
   url.hash = hash
   window.history.pushState({ guide: id }, '', url)
   document.title = `${currentGuide.value.title} · Gin Layout 文档`
@@ -339,24 +348,9 @@ async function handleContentClick(event) {
   if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return
   const href = link.getAttribute('href') || ''
 
-  if (href.startsWith('?guide=')) {
-    event.preventDefault()
+  if (href.startsWith('?guide=') || href.startsWith('/docs/')) {
     const target = new URL(link.href)
-    openGuide(target.searchParams.get('guide'), target.hash)
-  } else if (href.endsWith('.md') || href.includes('.md#')) {
-    const parts = href.split('#')
-    const filename = parts[0].split('/').pop().replace('.md', '')
-    const matched = guides.find((g) => g.id === filename || (filename === 'README' && g.id === 'overview'))
-    if (matched) {
-      event.preventDefault()
-      openGuide(matched.id)
-      if (parts[1]) {
-        nextTick(() => {
-          window.location.hash = parts[1]
-          scrollToHashTarget()
-        })
-      }
-    }
+    followGuide(event, resolveGuide(target), target.hash)
   }
 }
 
@@ -373,19 +367,25 @@ function focusSearch(event) {
 }
 
 async function handleHistoryChange() {
-  const nextId = resolveGuideFromUrl()
+  const nextId = resolveGuide(window.location)
   currentGuideId.value = nextId
   document.title = `${currentGuide.value.title} · Gin Layout 文档`
   loadGuideContent(nextId)
 }
 
-onMounted(async () => {
-  theme.value = initTheme()
+onServerPrefetch(() => loadContent(currentGuideId.value))
+
+onMounted(() => {
+  // 旧查询链接先接管静态路径的正文，再打开请求的教程。
+  const requested = resolveGuide(window.location)
+  const needsNavigation = requested !== currentGuideId.value
+  currentGuideId.value = requested
   document.title = `${currentGuide.value.title} · Gin Layout 文档`
   window.addEventListener('scroll', updateScrollState, { passive: true })
   window.addEventListener('keydown', focusSearch)
   window.addEventListener('popstate', handleHistoryChange)
-  loadGuideContent(currentGuideId.value)
+  if (needsNavigation || !renderedContent.value) loadGuideContent(requested)
+  else handleContentReady()
 })
 
 onUnmounted(() => {

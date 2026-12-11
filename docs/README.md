@@ -9,14 +9,14 @@
 | 你的目标 | 建议先读 | 能解决的问题 |
 | --- | --- | --- |
 | 第一次启动项目 | 本页的“本地启动最短路径” | 启动 API 与管理端，并完成首次保存验收 |
-| 给普通管理员授权 | [权限配置与代码接入](?guide=permissions) | 接口、菜单、按钮、角色和用户如何串起来 |
-| 想把开关或阈值放到后台调整 | [系统参数完整指南](?guide=system-config) | 参数怎么建、代码怎么读、缓存怎么刷新 |
-| 新增一个受权限保护的业务接口 | [权限配置与代码接入](?guide=permissions) | 声明路由、同步 API、绑定菜单和前端按钮 |
-| 不确定该用系统参数还是字典 | [系统参数完整指南](?guide=system-config) | `sys_config`、`sys_dict`、`config.yaml` 的边界 |
-| 接入新的短信供应商 | [短信供应商扩展](?guide=sms-providers) | Provider 注册、模板路由、密钥保护和前端表单 |
-| 接入 S3、COS、七牛等对象存储 | [存储供应商扩展](?guide=storage-providers) | Driver 注册、能力接口、直传契约和历史文件兼容 |
-| 看懂任务中心、Worker 和 Cron | [任务、Worker 与 Cron](?guide=task-runtime) | 三类进程、定义同步、重试、幂等和多实例限制 |
-| 准备生产部署或版本升级 | [部署、升级与回滚](?guide=deployment-upgrades) | 迁移顺序、配置密钥、路由/任务同步和回滚边界 |
+| 给普通管理员授权 | [权限配置与代码接入](./permissions.md) | 接口、菜单、按钮、角色和用户如何串起来 |
+| 想把开关或阈值放到后台调整 | [系统参数完整指南](./system-config.md) | 参数怎么建、代码怎么读、缓存怎么刷新 |
+| 新增一个受权限保护的业务接口 | [权限配置与代码接入](./permissions.md) | 声明路由、同步 API、绑定菜单和前端按钮 |
+| 不确定该用系统参数还是字典 | [系统参数完整指南](./system-config.md) | `sys_config`、`sys_dict`、`config.yaml` 的边界 |
+| 接入新的短信供应商 | [短信供应商扩展](./sms-providers.md) | Provider 注册、模板路由、密钥保护和前端表单 |
+| 接入 S3、COS、七牛等对象存储 | [存储供应商扩展](./storage-providers.md) | Driver 注册、能力接口、直传契约和历史文件兼容 |
+| 看懂任务中心、Worker 和 Cron | [任务、Worker 与 Cron](./task-runtime.md) | 三类进程、定义同步、重试、幂等和多实例限制 |
+| 准备生产部署或版本升级 | [部署、升级与回滚](./deployment-upgrades.md) | 迁移顺序、配置密钥、路由/任务同步和回滚边界 |
 
 ## 项目里有哪些能力
 
@@ -136,11 +136,13 @@ curl http://127.0.0.1:9001/health/readiness
 
 ### 6. 启动配套管理端
 
-保持后端 `service` 运行。在新终端准备 Node.js（`^22.13.0`、`^24.0.0` 或 `>=26.0.0`），从后端仓库的同级目录获取前端：
+保持后端 `service` 运行。在新终端准备 Node.js（`^22.22.2`、`^24.15.0` 或 `>=26.0.0`），从后端仓库的同级目录获取前端：
 
 ```bash
 git clone https://github.com/wannanbigpig/go-admin-ui.git
 cd go-admin-ui
+# Node.js 25 起不附带 Corepack，首次使用时安装
+command -v corepack >/dev/null || npm install -g corepack
 corepack pnpm install --frozen-lockfile
 corepack pnpm run dev
 ```
@@ -164,7 +166,7 @@ corepack pnpm run dev
 | --- | --- |
 | 验证码不显示、代理连接失败 | 确认 `service` 运行、9001 端口可达，核对 `VITE_PROXY_TARGET`。 |
 | 登录或业务请求返回 500/503 | 检查 `/health/readiness`、MySQL 及已启用的 Redis/队列依赖。 |
-| 登录后请求返回 401 | 查看具体 `code/msg`，核对会话、Cookie 与各进程 JWT 密钥是否一致。 |
+| 登录后请求返回 401 | 查看具体 `code/msg`，核对会话、Cookie 与各进程 JWT 密钥。登录日志中 `revoked_code=6` 表示本人变更登录凭据，例如修改密码或换绑手机号。 |
 | 普通用户菜单缺失或业务请求返回 403 | 确认 `api-route` 已同步，再核对菜单/API 绑定及角色授权；不要关闭鉴权来绕过。 |
 
 ## 登录与公共调用约定
@@ -200,7 +202,7 @@ Authorization: Bearer <access_token>
 5. **用户或部门绑定角色**：最终权限会同步到 Casbin。
 6. **前端按按钮 Code 控制显示**：服务端 API 权限仍是最终安全边界。
 
-完整操作与代码示例见 [权限配置与代码接入](?guide=permissions)。
+完整操作与代码示例见 [权限配置与代码接入](./permissions.md)。
 
 ## 配置应该放在哪里
 
@@ -212,7 +214,7 @@ Authorization: Bearer <access_token>
 | 定时任务启停与 Cron 表达式 | `task_definitions` | 任务状态、`cron_spec` |
 | 权限规则、状态机、字段语义 | 代码与 migration | `SecurityPolicy`、validator 枚举 |
 
-不要为了“可配置”把安全边界、路由或状态机放进系统参数。运行时参数也必须由代码提供类型约束、默认值和降级行为。详细接入方式见 [系统参数完整指南](?guide=system-config)。
+不要为了“可配置”把安全边界、路由或状态机放进系统参数。运行时参数也必须由代码提供类型约束、默认值和降级行为。详细接入方式见 [系统参数完整指南](./system-config.md)。
 
 ## 修改后的验证建议
 
@@ -237,9 +239,9 @@ go run main.go -c ./config.yaml command api-route -y
 
 ## 下一步
 
-- [配置一套可用的角色、菜单与接口权限](?guide=permissions)
-- [新增一个后台可调整的业务参数，并在 Go 代码中读取](?guide=system-config)
-- [新增短信供应商并接入登录验证码或待办提醒](?guide=sms-providers)
-- [新增对象存储驱动并声明它支持的上传能力](?guide=storage-providers)
-- [部署 worker/cron 并理解当前多实例边界](?guide=task-runtime)
-- [按可回滚顺序完成一次版本升级](?guide=deployment-upgrades)
+- [配置一套可用的角色、菜单与接口权限](./permissions.md)
+- [新增一个后台可调整的业务参数，并在 Go 代码中读取](./system-config.md)
+- [新增短信供应商并接入登录验证码或待办提醒](./sms-providers.md)
+- [新增对象存储驱动并声明它支持的上传能力](./storage-providers.md)
+- [部署 worker/cron 并理解当前多实例边界](./task-runtime.md)
+- [按可回滚顺序完成一次版本升级](./deployment-upgrades.md)

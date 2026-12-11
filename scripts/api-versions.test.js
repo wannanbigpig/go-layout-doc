@@ -98,6 +98,21 @@ test('unchanged automatic refresh does not clear the catalog or repeat version r
   assert.equal(f.state.source.value.frontend.tag, 'v0.10.3')
 })
 
+test('automatic discovery cannot replace a manual refresh in progress', async () => {
+  const f = fixture()
+  await f.state.refresh()
+  const latest = Promise.withResolvers()
+  const original = f.client.list
+  f.client.list = (kind, force) => kind === 'backend' && force ? latest.promise : original(kind)
+  const manual = f.state.refresh(true)
+  const automatic = f.state.refresh()
+  latest.resolve(releases('v0.11.1', 'v0.11.0'))
+  await Promise.all([automatic, manual])
+  assert.equal(f.state.source.value.tag, 'v0.11.1')
+  assert.equal(f.state.versions.value[0].tag, 'v0.11.1')
+  assert.equal(new URL(f.location.href).searchParams.get('apiVersion'), 'v0.11.1')
+})
+
 test('reading reference pages pins the visible version instead of changing content during reading', async () => {
   const f = fixture(); await f.state.refresh(); f.state.openReference('upgrade')
   f.backend(releases('v0.11.1', 'v0.11.0')); await f.state.refresh(true)
@@ -127,4 +142,103 @@ test('late release discovery cannot override a user selection', async () => {
   await f.state.choose('v0.10.0')
   resolve(releases('v0.11.1', 'v0.11.0', 'v0.10.0')); await pending
   assert.equal(f.state.source.value.tag, 'v0.10.0')
+})
+
+test('automatic metadata failure keeps the last readable catalog and retries later', async () => {
+  const f = fixture()
+  const backend = f.client.backend
+  f.client.backend = async () => {
+    throw new Error('下载失败')
+  }
+  await f.state.refresh()
+  assert.equal(f.state.selected.value, 'current')
+  assert.deepEqual(f.state.source.value, bundledSource)
+  assert.ok(f.state.documentation.value)
+  assert.match(f.state.discoveryError.value, /下载失败/)
+  f.client.backend = backend
+  await f.state.refresh()
+  assert.equal(f.state.selected.value, 'v0.11.0')
+})
+
+test('opening a bundled reference during discovery pins the visible documentation', async () => {
+  const f = fixture()
+  let markDownloadStarted
+  let finishDownload
+  const downloadStarted = new Promise((resolve) => {
+    markDownloadStarted = resolve
+  })
+  const downloadFinished = new Promise((resolve) => {
+    finishDownload = resolve
+  })
+  const backend = f.client.backend
+  f.client.backend = async (tag) => {
+    markDownloadStarted()
+    await downloadFinished
+    return backend(tag)
+  }
+  const pending = f.state.refresh()
+  await downloadStarted
+  f.state.openReference('upgrade')
+  finishDownload()
+  await pending
+  assert.equal(f.state.selected.value, 'current')
+  assert.deepEqual(f.state.source.value, bundledSource)
+  assert.equal(f.state.view.value, 'upgrade')
+  assert.equal(f.state.loading.value, false)
+})
+
+test('backend documentation is available before admin discovery settles and survives its failure', async () => {
+  const f = fixture('https://docs.example/api/?apiVersion=v0.10.0&adminVersion=v0.10.2')
+  const original = f.client.list
+  let rejectAdmin
+  f.client.list = (kind) => kind === 'frontend' ? new Promise((_, reject) => { rejectAdmin = reject }) : original(kind)
+  const refreshing = f.state.refresh()
+  await new Promise((done) => setImmediate(done))
+  assert.equal(f.state.source.value.tag, 'v0.10.0')
+  assert.ok(f.state.documentation.value)
+  assert.equal(f.state.loading.value, false)
+  rejectAdmin(new Error('admin offline'))
+  await refreshing
+  assert.equal(f.state.error.value, '')
+  assert.match(f.state.frontendStatus.value, /admin offline/)
+  assert.equal(new URL(f.location.href).searchParams.get('adminVersion'), 'v0.10.2')
+  f.client.list = original
+  await f.state.refresh(true)
+  assert.equal(f.state.source.value.frontend.tag, 'v0.10.2')
+  assert.equal(f.state.frontendStatus.value, '')
+})
+
+test('a failed pinned admin compatibility check leaves the backend and requested pair available', async () => {
+  const f = fixture('https://docs.example/api/?apiVersion=v0.10.0&adminVersion=v0.10.2')
+  f.client.compatibleFrontend = async () => { throw new Error('管理后台版本资料读取失败') }
+  await f.state.refresh()
+  assert.equal(f.state.source.value.tag, 'v0.10.0')
+  assert.equal(f.state.source.value.frontend, null)
+  assert.ok(f.state.documentation.value)
+  assert.match(f.state.frontendStatus.value, /版本资料读取失败/)
+  const href = new URL(f.state.referenceHref('versions'), f.location.href)
+  assert.equal(href.searchParams.get('adminVersion'), 'v0.10.2')
+})
+
+test('built-in reference URLs pin the complete snapshot and expired pins require a choice', async () => {
+  const f = fixture('https://docs.example/api/?apiVersion=current')
+  assert.ok(f.state.documentation.value, 'legacy current link opens the built-in docs')
+  const pinned = new URL(f.state.referenceHref('upgrade'), f.location.href)
+  assert.equal(pinned.searchParams.get('snapshot'), bundledSource.snapshot)
+  assert.ok(fixture(pinned.href).state.documentation.value)
+  pinned.searchParams.set('snapshot', 'expired')
+  const expired = fixture(pinned.href)
+  assert.equal(expired.state.documentation.value, null)
+  assert.equal(expired.state.missingSnapshot.value, true)
+  await expired.state.refresh()
+  assert.equal(expired.state.documentation.value, null)
+  assert.equal(new URL(expired.location.href).searchParams.get('snapshot'), 'expired')
+  await expired.state.choose('current')
+  assert.equal(expired.state.missingSnapshot.value, false)
+  assert.ok(expired.state.documentation.value)
+  assert.equal(new URL(expired.location.href).searchParams.get('snapshot'), bundledSource.snapshot)
+  expired.location.href = pinned.href
+  await expired.state.handleHistory()
+  assert.equal(expired.state.documentation.value, null)
+  assert.equal(expired.state.missingSnapshot.value, true)
 })

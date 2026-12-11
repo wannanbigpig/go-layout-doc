@@ -58,6 +58,8 @@ jobs:
         run: npm run check:api
 
       - run: npm test
+        env:
+          FRONTEND_COMPONENT_MAP_PATH: ${{ steps.api-tags.outputs.frontend != '' && format('{0}/.api-sources/frontend/src/router/componentMap.ts', github.workspace) || '' }}
 
       - name: Build
         run: npm run build

@@ -6,7 +6,7 @@ Gin Layout 的短信模块按“业务场景 → 模板路由 → 供应商”�
 
 ## 先理解短信配置
 
-`sms.config` 的核心结构分为四部分：
+短信设置保存在 `sys_sms_config`，旧 `sms.config` 只用于兼容读取。配置结构分为四部分：
 
 ```json
 {
@@ -24,7 +24,7 @@ Gin Layout 的短信模块按“业务场景 → 模板路由 → 供应商”�
     }
   },
   "routes": {
-    "login_otp": {
+    "1": {
       "provider": "aliyun",
       "template": "login_otp"
     }
@@ -35,7 +35,7 @@ Gin Layout 的短信模块按“业务场景 → 模板路由 → 供应商”�
 
 - `providers` 保存每个供应商自己的连接配置。
 - `templates` 使用供应商模板编号、签名和变量列表。
-- `routes` 决定某个业务场景实际走哪个供应商和模板。
+- `routes` 按场景编号选择供应商和模板。JSON 对象键 `"1"` 表示登录验证码，`"2"` 表示待办提醒。模板名称由供应商配置指定。
 - `otp` 是登录验证码的有效期、重发间隔和发送限额，不属于某个供应商。
 
 因此可以让 `login_otp` 使用阿里云，让 `todo_due` 使用另一家供应商，而不修改业务调用方。
@@ -171,8 +171,8 @@ const unregister = registerSmsProviderForm({
 ```json
 {
   "routes": {
-    "login_otp": { "provider": "aliyun", "template": "login_otp" },
-    "todo_due": { "provider": "example", "template": "todo_due" }
+    "1": { "provider": "aliyun", "template": "login_otp" },
+    "2": { "provider": "example", "template": "todo_due" }
   }
 }
 ```

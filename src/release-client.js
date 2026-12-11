@@ -1,6 +1,9 @@
 import { compareVersions, parseVersion, validateDocumentation } from './api-documentation.js'
 
 const repositories = { backend: 'wannanbigpig/gin-layout', frontend: 'wannanbigpig/go-admin-ui' }
+const retryKey = 'gin-layout.releases.github.retry-at'
+const initialRetryDelay = 60_000
+const maxRetryDelay = 3_600_000
 export const releaseCacheTTL = 5 * 60 * 1000
 const inRange = (version, range) => range && compareVersions(version, range.min) >= 0 && compareVersions(version, range.maxExclusive) < 0
 
@@ -13,43 +16,123 @@ export function publishedReleases(entries) {
     .sort((a, b) => compareVersions(b.version, a.version))
 }
 
-export function createReleaseClient({ fetcher = fetch, storage = null, now = Date.now } = {}) {
-  const requests = new Map(), lists = new Map()
-  async function request(url, json = true) {
-    const response = await fetcher(url, { credentials: 'omit', signal: AbortSignal.timeout(15000) })
+export function createReleaseClient({ fetcher = fetch, storage = null, locks = null, now = Date.now } = {}) {
+  const requests = new Map()
+  const lists = new Map()
+  const listing = new Map()
+  let retryAt = 0
+  let retryDelay = initialRetryDelay
+
+  function rateLimitError() {
+    return new Error(`发布版本查询暂时受限，请于 ${new Date(retryAt).toLocaleTimeString()} 后重试`)
+  }
+
+  async function fetchResponse(url, cache = 'default') {
+    const githubAPI = url.startsWith('https://api.github.com/')
+    if (githubAPI) {
+      try {
+        const saved = Number(storage?.getItem(retryKey))
+        if (Number.isFinite(saved)) retryAt = Math.max(retryAt, saved)
+      } catch {
+        // 无法读取本地存储时，沿用当前页面的限流期限。
+      }
+      if (now() < retryAt) throw rateLimitError()
+    }
+    const response = await fetcher(url, {
+      credentials: 'omit',
+      signal: AbortSignal.timeout(15000),
+      cache,
+      ...(githubAPI && { headers: { Accept: 'application/vnd.github+json' } }),
+    })
     if (!response.ok) {
-      if (response.status === 403 || response.status === 429) throw new Error('发布版本查询暂时受限，请稍后重试')
+      if (response.status === 403 || response.status === 429) {
+        if (!githubAPI) throw new Error('版本资料读取暂时受限，请稍后重试')
+        const header = response.headers?.get('retry-after')
+        const retryAfter = header && /^\d+$/.test(header)
+          ? now() + Number(header) * 1000
+          : Date.parse(header || '')
+        const reset = response.headers?.get('x-ratelimit-remaining') === '0'
+          ? Number(response.headers.get('x-ratelimit-reset')) * 1000
+          : 0
+        const deadline = Math.max(retryAfter || 0, reset || 0)
+        retryAt = Math.max(retryAt, deadline > now() ? deadline : now() + retryDelay)
+        retryDelay = Math.min(retryDelay * 2, maxRetryDelay)
+        try {
+          storage?.setItem(retryKey, String(retryAt))
+        } catch {
+          // 无法写入本地存储时，限流期限仍在当前页面生效。
+        }
+        throw rateLimitError()
+      }
       if (response.status === 404) throw new Error('所选版本未提供对应 API 文档或版本资料')
       throw new Error(`版本资料读取失败（${response.status}）`)
     }
+    if (githubAPI) retryDelay = initialRetryDelay
+    return response
+  }
+
+  async function request(url, json) {
+    const response = await fetchResponse(url)
     return json ? response.json() : response.text()
   }
+
   function cached(url, json = true) {
     if (!requests.has(url)) requests.set(url, request(url, json).catch((error) => { requests.delete(url); throw error }))
     return requests.get(url)
   }
-  async function list(kind, force = false) {
+  function list(kind, force = false) {
+    const current = listing.get(kind)
+    if (current && (!force || !current.fromCache)) {
+      if (force) current.force = true
+      return current.promise
+    }
+    const refresh = { force, fromCache: false }
+    const load = () => loadList(kind, refresh)
+    const pending = Promise.resolve().then(() => {
+      // 同源标签页串行读取发布列表，手动刷新拿到锁后仍会重新向 GitHub 校验。
+      return locks && storage ? locks.request(`gin-layout.releases.${kind}`, load) : load()
+    })
+    refresh.promise = pending.finally(() => {
+      if (listing.get(kind) === refresh) listing.delete(kind)
+    })
+    listing.set(kind, refresh)
+    return refresh.promise
+  }
+
+  async function loadList(kind, refresh) {
     if (!repositories[kind]) throw new Error('未知版本来源')
     const key = `gin-layout.releases.${kind}.v1`
     let previous = lists.get(kind)
-    if (!previous) {
-      try { previous = JSON.parse(storage?.getItem(key) || 'null') } catch { /* 浏览器禁止缓存时仍可读取公开发布资料。 */ }
-    }
+    try {
+      const shared = JSON.parse(storage?.getItem(key) || 'null')
+      if (shared && (!previous || shared.at > previous.at)) previous = shared
+    } catch { /* 浏览器禁止缓存时仍可读取公开发布资料。 */ }
     const validCache = previous && Array.isArray(previous.entries) && previous.entries.every((entry) => {
       try { return entry.tag === `v${entry.version}` && !parseVersion(entry.version).pre.length && typeof entry.publishedAt === 'string' } catch { return false }
     })
-    if (!force && validCache && Number.isFinite(previous.at) && now() - previous.at >= 0 && now() - previous.at < releaseCacheTTL) return previous.entries.slice().sort((a, b) => compareVersions(b.version, a.version))
+    const age = now() - previous?.at
+    if (!refresh.force && validCache && Number.isFinite(previous.at) && age >= 0 && age < releaseCacheTTL) {
+      refresh.fromCache = true
+      return previous.entries.slice().sort((a, b) => compareVersions(b.version, a.version))
+    }
     const entries = []
+    let url = `https://api.github.com/repos/${repositories[kind]}/releases?per_page=100&page=1`
     for (let page = 1; page <= 20; page++) {
-      const batch = await request(`https://api.github.com/repos/${repositories[kind]}/releases?per_page=100&page=${page}`)
+      // 让浏览器在需要刷新时使用 GitHub 返回的 ETag 或 Last-Modified 重新校验。
+      const response = await fetchResponse(url, 'no-cache')
+      const batch = await response.json()
       if (!Array.isArray(batch)) throw new Error('发布版本列表格式错误')
       entries.push(...batch)
-      if (batch.length < 100) {
+      const next = response.headers.get('link')?.match(/<([^>]+)>\s*;\s*rel="next"/i)?.[1]
+      if (!next) {
         const value = { at: now(), entries: publishedReleases(entries) }
         lists.set(kind, value)
         try { storage?.setItem(key, JSON.stringify(value)) } catch { /* 缓存不可写不影响资料阅读。 */ }
         return value.entries
       }
+      const target = new URL(next, url)
+      if (target.origin !== 'https://api.github.com') throw new Error('发布版本分页地址无效')
+      url = target.href
     }
     throw new Error('发布版本列表过大，未能完整读取；请使用仓库 Release 页面')
   }

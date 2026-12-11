@@ -34,8 +34,8 @@
 
     <main class="api-main-content">
       <div class="api-container">
-        <ApiVersionInfo :source="versionSource" :selected="selectedVersion" :versions="availableVersions" :loading="versionLoading" :error="versionError" :discovery-error="discoveryError" :current-tag="currentSource.tag" :current-state="currentSource.state" :href="apiVersions.referenceHref" @change="changeVersion" @refresh="apiVersions.refresh(true)" @reference="apiVersions.openReference" />
-        <ApiReference v-if="documentation && referenceView" :view="referenceView" :documentation="documentation" :source="versionSource" :back-href="apiVersions.referenceHref('')" @close="apiVersions.openReference('')" />
+        <ApiVersionInfo :source="versionSource" :selected="selectedVersion" :versions="availableVersions" :loading="versionLoading" :error="versionError" :discovery-error="discoveryError" :missing-snapshot="missingSnapshot" :frontend-status="frontendStatus" :current-tag="currentSource.tag" :current-state="currentSource.state" :href="apiVersions.referenceHref" @change="changeVersion" @refresh="apiVersions.refresh(true)" @reference="apiVersions.openReference" />
+        <ApiReference :frontend-status="frontendStatus" v-if="documentation && referenceView" :view="referenceView" :documentation="documentation" :source="versionSource" :back-href="apiVersions.referenceHref('')" @close="apiVersions.openReference('')" />
         <template v-if="documentation && !referenceView">
         <!-- 页面 Hero 标头 -->
         <section class="api-hero-head">
@@ -130,6 +130,7 @@
                   v-for="method in ['ALL', 'GET', 'POST', 'PUT', 'DELETE']"
                   :key="method"
                   :class="{ active: apiMethod === method }"
+                  :aria-pressed="apiMethod === method"
                   type="button"
                   @click="apiMethod = method"
                 >
@@ -142,14 +143,13 @@
           </div>
 
           <!-- 分组标签栏 -->
-          <div class="api-groups-bar" role="tablist" aria-label="业务分组">
+          <div class="api-groups-bar" role="group" aria-label="业务分组">
             <button
               v-for="group in apiGroups"
               :key="group"
               :class="{ active: apiGroup === group }"
               type="button"
-              role="tab"
-              :aria-selected="apiGroup === group"
+              :aria-pressed="apiGroup === group"
               @click="apiGroup = group"
             >
               {{ group }}
@@ -242,7 +242,7 @@
                           <td><span :class="['req-badge', { required: item.required }]">{{ item.required ? '必填' : '可选' }}</span></td>
                           <td class="desc-cell">
                             <p>{{ item.description }}</p>
-                            <code v-if="item.example !== undefined" class="example-code">{{ formatParameterExample(item.example) }}</code>
+                            <code v-if="item.example !== undefined" class="example-code">{{ item.location === 'Query' ? queryExample(item) : formatParameterExample(item.example) }}</code>
                           </td>
                         </tr>
                       </tbody>
@@ -253,22 +253,24 @@
                   </div>
                 </section>
 
-                <!-- cURL 示例 -->
+                <!-- 请求示例 -->
                 <section class="code-block-section">
                   <div class="code-block-header">
-                    <span>cURL 请求示例</span>
-                    <button type="button" class="action-btn" @click="copyText(curlExample, 'curl')">
-                      {{ copiedKey === 'curl' ? '已复制' : '复制代码' }}
+                    <span>{{ isWebSocket ? 'WebSocket 浏览器连接示例' : 'cURL 请求示例' }}</span>
+                    <button type="button" class="action-btn" @click="copyText(requestExample, 'request')">
+                      {{ copiedKey === 'request' ? '已复制' : '复制代码' }}
                     </button>
                   </div>
-                  <pre><code>{{ curlExample }}</code></pre>
+                  <pre><code>{{ requestExample }}</code></pre>
                 </section>
 
                 <!-- 成功响应示例 -->
                 <section class="code-block-section">
                   <div class="code-block-header">
-                    <span>成功响应 JSON 示例</span>
-                    <button type="button" class="action-btn" @click="copyText(responseExampleText, 'response')">{{ copiedKey === 'response' ? '已复制' : '复制 JSON' }}</button>
+                    <span>成功响应示例</span>
+                    <button type="button" class="action-btn" @click="copyText(responseExampleText, 'response')">
+                      {{ copiedKey === 'response' ? '已复制' : '复制响应' }}
+                    </button>
                   </div>
                   <pre><code>{{ responseExampleText }}</code></pre>
                 </section>
@@ -305,13 +307,14 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import currentSource from './data/api-source.json'
 import { useAPIVersions } from './api-versions.js'
-import { getPreferredTheme, initTheme, toggleTheme } from './theme.js'
+import { queryExample, queryPairs } from './api-documentation.js'
+import { useSiteTheme } from './theme.js'
 
 import ApiVersionInfo from './ApiVersionInfo.vue'
 import ApiReference from './ApiReference.vue'
 
 const apiVersions = useAPIVersions()
-const { source: versionSource, selected: selectedVersion, versions: availableVersions, loading: versionLoading, error: versionError, discoveryError, documentation, view: referenceView } = apiVersions
+const { source: versionSource, selected: selectedVersion, versions: availableVersions, loading: versionLoading, error: versionError, discoveryError, missingSnapshot, frontendStatus, documentation, view: referenceView } = apiVersions
 const apiCatalog = computed(() => documentation.value?.apiCatalog || [])
 const apiGroups = computed(() => documentation.value?.apiGroups || [])
 const authDescription = computed(() => documentation.value?.authDescription || {})
@@ -319,13 +322,9 @@ let refreshTimer
 function changeVersion(tag) { apiGroup.value = '全部'; selectedApiKey.value = ''; apiVersions.choose(tag) }
 function refreshVisible() { if (document.visibilityState === 'visible') apiVersions.refresh() }
 
-const theme = ref(typeof window !== 'undefined' ? getPreferredTheme() : 'light')
+const { theme, handleThemeToggle } = useSiteTheme()
 const showConventions = ref(false)
 const currentYear = new Date().getFullYear()
-
-function handleThemeToggle() {
-  theme.value = toggleTheme()
-}
 
 const copiedKey = ref('')
 let copyTimer
@@ -390,9 +389,18 @@ function formatParameterExample(value) {
 
 const responseExampleText = computed(() => formatExample(activeEndpoint.value?.responseExample))
 
-const curlExample = computed(() => {
-  if (!activeEndpoint.value) return ''
+const isWebSocket = computed(() => activeEndpoint.value?.auth === 'WebSocket Ticket')
+
+const requestExample = computed(() => {
   const endpoint = activeEndpoint.value
+  if (!endpoint) return ''
+  if (isWebSocket.value) {
+    return `// 在管理端页面控制台执行，用刚签发的 ticket 建立连接。
+const url = new URL('${endpoint.path}', location.origin)
+url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:'
+url.searchParams.set('ticket', '<one_time_ticket>')
+const socket = new WebSocket(url)`
+  }
   let requestPath = endpoint.path
   endpoint.parameters
     .filter((item) => item.location === 'Path')
@@ -401,7 +409,8 @@ const curlExample = computed(() => {
     })
   const queryString = endpoint.parameters
     .filter((item) => item.location === 'Query' && item.example !== undefined && item.example !== '')
-    .map((item) => `${encodeURIComponent(item.name)}=${encodeURIComponent(typeof item.example === 'object' ? JSON.stringify(item.example) : item.example)}`)
+    .flatMap(queryPairs)
+    .map(([name, value]) => `${encodeURIComponent(name)}=${encodeURIComponent(value)}`)
     .join('&')
   const url = `http://127.0.0.1:9001${requestPath}${queryString ? `?${queryString}` : ''}`
   const lines = [`curl -X ${endpoint.method} \\`]
@@ -434,7 +443,6 @@ function handleGlobalKeydown(e) {
 }
 
 onMounted(() => {
-  theme.value = initTheme()
   window.addEventListener('keydown', handleGlobalKeydown)
   window.addEventListener('popstate', apiVersions.handleHistory)
   document.addEventListener('visibilitychange', refreshVisible)

@@ -88,7 +88,7 @@ go-layout-doc/
 
 ## 部署
 
-构建后的文件位于 `dist` 目录，可部署到任意静态文件服务器。构建产物同时包含首页 `dist/index.html`、文档页 `dist/docs/index.html` 与 API 目录页 `dist/api/index.html`。
+构建后的文件位于 `dist` 目录，可部署到任意静态文件服务器。构建产物同时包含首页 `dist/index.html`、文档页 `dist/docs/index.html` 与 API 目录页 `dist/api/index.html`。构建阶段预渲染首页和各篇教程，`/docs/permissions/` 等静态地址可直接阅读。历史 `?guide=` 链接继续按对应教程打开。
 
 ```bash
 # 构建
@@ -108,7 +108,7 @@ wannanbigpig
 
 ## API 版本与管理后台 Tag
 
-官网没有独立版本号和 Release。API 页面支持后端正式 Release 版本切换，直接在线阅读 OpenAPI、错误码、升级说明和版本对应信息。首次访问自动发现最新后端，并按双向兼容范围匹配管理后台正式 Tag；页面可见时每 5 分钟检查，也可点击“检查新版本”。分享链接固定版本，例如 `/api/?apiVersion=v0.10.0&adminVersion=v0.10.2&view=upgrade`。
+官网没有独立版本号和 Release。API 页面支持后端正式 Release 版本切换，直接在线阅读 OpenAPI、错误码、升级说明和版本对应信息。首次访问自动发现最新后端，并按双向兼容范围匹配管理后台正式 Tag；页面可见时每 5 分钟检查，支持 Web Locks 的浏览器会在同源标签页间合并自动刷新，也可点击“检查新版本”。正式发布的分享链接固定 Tag，例如 `/api/?apiVersion=v0.10.0&adminVersion=v0.10.2&view=upgrade`。新生成的内置资料链接携带快照指纹，官网换用其他内置快照后会提示原快照已不可用。
 
 完整 API 业务目录源在后端 `docs/api/`，由 `node scripts/generate-api-documentation.mjs` 生成 `docs/api-documentation.json` 并随后端 Tag 提交。版本切换读取其真实提交中的文档，接口改动不会混用最新示例。首次部署本功能后，后续符合契约的正式 GitHub Release 无需重新部署官网即可被发现；不检测服务器实际部署版本。
 
