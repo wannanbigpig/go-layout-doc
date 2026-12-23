@@ -16,6 +16,14 @@ export function publishedReleases(entries) {
     .sort((a, b) => compareVersions(b.version, a.version))
 }
 
+function validCachedRelease(entry) {
+  try {
+    return entry.tag === `v${entry.version}` && typeof entry.publishedAt === 'string' && !parseVersion(entry.version).pre.length
+  } catch {
+    return false
+  }
+}
+
 export function createReleaseClient({ fetcher = fetch, storage = null, locks = null, now = Date.now } = {}) {
   const requests = new Map()
   const lists = new Map()
@@ -107,11 +115,9 @@ export function createReleaseClient({ fetcher = fetch, storage = null, locks = n
       const shared = JSON.parse(storage?.getItem(key) || 'null')
       if (shared && (!previous || shared.at > previous.at)) previous = shared
     } catch { /* 浏览器禁止缓存时仍可读取公开发布资料。 */ }
-    const validCache = previous && Array.isArray(previous.entries) && previous.entries.every((entry) => {
-      try { return entry.tag === `v${entry.version}` && !parseVersion(entry.version).pre.length && typeof entry.publishedAt === 'string' } catch { return false }
-    })
     const age = now() - previous?.at
-    if (!refresh.force && validCache && Number.isFinite(previous.at) && age >= 0 && age < releaseCacheTTL) {
+    if (!refresh.force && Number.isFinite(previous?.at) && age >= 0 && age < releaseCacheTTL &&
+        Array.isArray(previous.entries) && previous.entries.every(validCachedRelease)) {
       refresh.fromCache = true
       return previous.entries.slice().sort((a, b) => compareVersions(b.version, a.version))
     }

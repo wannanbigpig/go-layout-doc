@@ -1,6 +1,6 @@
 # 系统参数完整指南
 
-“系统管理 → 系统参数”用于管理**运行期间允许调整的策略开关和阈值**。例如登录失败多少次锁定、待办提前多少分钟提醒。它不是一个可以替代 `config.yaml`、权限规则或状态机的万能键值表。
+“系统管理 → 系统参数”用于管理**运行期间允许调整的策略开关和阈值**，例如登录失败多少次锁定、是否启用待办提醒。部署配置、权限规则和状态机仍由各自的模块维护。
 
 本文从管理端新增一个普通参数开始，讲清字段含义、Go 代码读取、缓存刷新、初始化 migration、敏感参数和常见错误。
 
@@ -54,9 +54,13 @@
 | `auth.login_lock_minutes` | `number` | `15` | 锁定分钟数 |
 | `task.cron_demo_enabled` | `bool` | `false` | 演示定时任务开关 |
 | `todo.reminder_enabled` | `bool` | `true` | 待办到期提醒开关 |
-| `todo.reminder_lead_minutes` | `number` | `1440` | 提前提醒分钟数 |
-| `todo.reminder_catchup_minutes` | `number` | `10080` | Cron 恢复后的补偿窗口 |
+| `todo.reminder_sms_enabled` | `bool` | `false` | 待办短信提醒总开关，用户还需在个人偏好中开启短信 |
+| `todo.reminder_catchup_minutes` | `number` | `10080` | Cron 恢复后补发逾期提醒的时间窗口，单位为分钟 |
 | `audit.sensitive_fields` | `json` | JSON 对象 | 请求日志脱敏字段 |
+
+用户通过 `GET /admin/v1/todo/reminder-preference` 查看个人提醒偏好。向同一路径发送 `POST` 请求时，必须提交 `in_app_enabled` 和 `sms_enabled`。可选的 `lead_minutes` 指定提前提醒的分钟数，默认 1440，允许范围为 0 到 43200。设为 0 表示到期时提醒，省略则保留原设置。
+
+当 `todo.reminder_catchup_minutes` 和个人的 `lead_minutes` 都为 0 时，每分钟的扫描仍会处理上一自然分钟和本分钟内已到期的待办，以免调度延迟几秒就漏发提醒。Cron 恢复后不会补发更早积压的提醒。
 
 `audit.sensitive_fields`、`storage.*`、`sms.config` 是专属管理参数，不能通过通用系统参数写接口修改。它们分别由请求日志脱敏、存储配置和短信配置专用接口维护。
 

@@ -3,10 +3,11 @@ import path from 'node:path'
 import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import { marked } from 'marked'
-import { parseVersion, compareVersions, assertRange, assertCatalog, validateDocumentation } from '../src/api-documentation.js'
+import { parseVersion, assertRange, validateDocumentation } from '../src/api-documentation.js'
 export { compareVersions, assertCatalog } from '../src/api-documentation.js'
 
 const json = (value) => JSON.stringify(value, null, 2) + '\n'
+const catalogData = ({ apiCatalog, apiGroups, authDescription }) => ({ apiCatalog, apiGroups, authDescription })
 const read = (root, name) => fs.readFileSync(path.join(root, name), 'utf8')
 const git = (root, ...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
 const repositories = { backend: 'https://github.com/wannanbigpig/gin-layout', frontend: 'https://github.com/wannanbigpig/go-admin-ui' }
@@ -65,9 +66,8 @@ export function synchronize({ root, backendRoot, frontendRoot, backendTag, front
     if (openapiPath && fs.readFileSync(openapiPath, 'utf8') !== backend.openapi) throw new Error('OpenAPI bytes differ from the declared backend source')
     assertRange(frontend.identity.version, backend.compatibleFrontend, 'Backend → frontend')
     assertRange(backend.identity.version, frontend.compatibleBackend, 'Frontend → backend')
-    const canonical = Object.fromEntries(['apiCatalog', 'apiGroups', 'authDescription'].map((key) => [key, backend.documentation[key]]))
-    if (Object.keys(live).length && json(live) !== json(canonical)) throw new Error('Website catalog differs from canonical backend documentation')
-    const catalog = json(canonical)
+    const catalog = json(catalogData(backend.documentation))
+    if (Object.keys(live).length && json(live) !== catalog) throw new Error('Website catalog differs from canonical backend documentation')
     const upgradeResources = candidateUpgradeResources(backend, backend.upgradeGuide)
     const resourceBytes = json(upgradeResources)
     const source = {
@@ -80,11 +80,9 @@ export function synchronize({ root, backendRoot, frontendRoot, backendTag, front
     }
     source.snapshot = sha256(json(source))
     const files = { 'documentation.json': backend.documentationBytes, 'openapi.yaml': backend.openapi, 'catalog.json': catalog, 'error-codes.json': backend.errorCodes, 'upgrade-guide.md': backend.upgradeGuide, 'upgrade-resources.json': resourceBytes, 'source.json': json(source) }
-    for (const [name, bytes] of Object.entries(files)) {
-        const target = path.join(root, 'public/api-current', name)
-        fs.mkdirSync(path.dirname(target), { recursive: true })
-        fs.writeFileSync(target, bytes)
-    }
+    const directory = path.join(root, 'public/api-current')
+    fs.mkdirSync(directory, { recursive: true })
+    for (const [name, bytes] of Object.entries(files)) fs.writeFileSync(path.join(directory, name), bytes)
     for (const [name, bytes] of [['docs/openapi.snapshot.yaml', backend.openapi], ['src/data/api-source.json', json(source)], ['src/data/api-catalog.json', catalog], ['src/data/api-documentation.json', backend.documentationBytes]]) {
         fs.mkdirSync(path.dirname(path.join(root, name)), { recursive: true })
         fs.writeFileSync(path.join(root, name), bytes)
@@ -108,25 +106,23 @@ export function checkContract(root, live, { backendRoot, frontendRoot, openapiPa
     const { snapshot, ...manifest } = source
     if (snapshot !== sha256(json(manifest))) throw new Error('API snapshot identity differs; run sync:openapi')
     const directory = path.join(root, 'public/api-current')
+    const files = {}
     for (const [name, hash] of [['documentation.json', 'documentation'], ['openapi.yaml', 'openapi'], ['catalog.json', 'catalog'], ['error-codes.json', 'errorCodes'], ['upgrade-guide.md', 'upgradeGuide'], ['upgrade-resources.json', 'upgradeResources']]) {
-        if (sha256(read(directory, name)) !== source.hashes[hash]) throw new Error(`API contract hash differs: ${name}`)
+        files[hash] = read(directory, name)
+        if (sha256(files[hash]) !== source.hashes[hash]) throw new Error(`API contract hash differs: ${name}`)
     }
-    const resourceBytes = read(directory, 'upgrade-resources.json')
+    const { openapi, upgradeResources: resourceBytes } = files
     const resources = JSON.parse(resourceBytes)
     if (json(Object.keys(resources)) !== json(source.upgradeResources)) throw new Error('API upgrade resources differ from manifest')
-    if (read(directory, 'catalog.json') !== json(live)) throw new Error('API catalog differs; run sync:openapi')
-    if (read(root, 'src/data/api-documentation.json') !== read(directory, 'documentation.json')) throw new Error('Bundled API documentation differs; run sync:openapi')
-    const documentation = validateDocumentation(JSON.parse(read(directory, 'documentation.json')), source.backendVersion)
-    const canonical = Object.fromEntries(['apiCatalog', 'apiGroups', 'authDescription'].map((key) => [key, documentation[key]]))
-    if (json(canonical) !== json(live) ||
-        documentation.openapi !== read(directory, 'openapi.yaml') ||
-        json(documentation.errorCodes) !== json(JSON.parse(read(directory, 'error-codes.json'))) ||
-        documentation.upgradeGuide !== read(directory, 'upgrade-guide.md') ||
+    if (files.catalog !== json(live)) throw new Error('API catalog differs; run sync:openapi')
+    if (read(root, 'src/data/api-documentation.json') !== files.documentation) throw new Error('Bundled API documentation differs; run sync:openapi')
+    const documentation = validateDocumentation(JSON.parse(files.documentation), source.backendVersion)
+    if (json(catalogData(documentation)) !== files.catalog ||
+        documentation.openapi !== openapi ||
+        json(documentation.errorCodes) !== json(JSON.parse(files.errorCodes)) ||
+        documentation.upgradeGuide !== files.upgradeGuide ||
         json(documentation.compatibleFrontend) !== json(source.compatibility.frontend)) throw new Error('Bundled API documentation differs from its catalog or references; run sync:openapi')
-    const openapi = read(directory, 'openapi.yaml')
-    if (!openapi.includes(`  version: "${source.backendVersion}"`) || read(root, 'docs/openapi.snapshot.yaml') !== openapi) throw new Error('Repository OpenAPI differs from API version')
-    assertCatalog(openapi, live.apiCatalog)
-    JSON.parse(read(directory, 'error-codes.json'))
+    if (read(root, 'docs/openapi.snapshot.yaml') !== openapi) throw new Error('Repository OpenAPI differs from API version')
     if (openapiPath && fs.readFileSync(openapiPath, 'utf8') !== openapi) throw new Error('Selected OpenAPI differs from API version')
     if (backendRoot) {
         const backend = backendData(backendRoot, source.state === 'tagged' ? source.tag : '')
@@ -143,9 +139,11 @@ export function checkContract(root, live, { backendRoot, frontendRoot, openapiPa
 export function sourceRoots(root, required = false) {
     const result = {}
     for (const [key, env, fallback] of [['backendRoot', 'BACKEND_ROOT', '../../go/src/go-layout'], ['frontendRoot', 'FRONTEND_ROOT', '../../frontend/x-l-admin-vue3']]) {
-        const selected = process.env[env] || (key === 'backendRoot' && process.env.OPENAPI_PATH ? path.dirname(path.dirname(path.resolve(process.env.OPENAPI_PATH))) : path.resolve(root, fallback))
+        const openapiPath = key === 'backendRoot' && process.env.OPENAPI_PATH
+        const override = process.env[env] || (openapiPath && path.dirname(path.dirname(path.resolve(openapiPath))))
+        const selected = override || path.resolve(root, fallback)
         if (fs.existsSync(selected)) result[key] = selected
-        else if (process.env[env] || (key === 'backendRoot' && process.env.OPENAPI_PATH) || required) throw new Error(`${env} not found; set ${env} to the corresponding source checkout`)
+        else if (override || required) throw new Error(`${env} not found; set ${env} to the corresponding source checkout`)
     }
     if (process.env.OPENAPI_PATH) result.openapiPath = process.env.OPENAPI_PATH
     return result

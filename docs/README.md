@@ -15,7 +15,7 @@
 | 不确定该用系统参数还是字典 | [系统参数完整指南](./system-config.md) | `sys_config`、`sys_dict`、`config.yaml` 的边界 |
 | 接入新的短信供应商 | [短信供应商扩展](./sms-providers.md) | Provider 注册、模板路由、密钥保护和前端表单 |
 | 接入 S3、COS、七牛等对象存储 | [存储供应商扩展](./storage-providers.md) | Driver 注册、能力接口、直传契约和历史文件兼容 |
-| 看懂任务中心、Worker 和 Cron | [任务、Worker 与 Cron](./task-runtime.md) | 三类进程、定义同步、重试、幂等和多实例限制 |
+| 看懂任务中心、Worker 和 Cron | [任务、Worker 与 Cron](./task-runtime.md) | 业务任务接入、定时投递、取消、重试和多实例限制 |
 | 准备生产部署或版本升级 | [部署、升级与回滚](./deployment-upgrades.md) | 迁移顺序、配置密钥、路由/任务同步和回滚边界 |
 
 ## 项目里有哪些能力
@@ -55,7 +55,7 @@ go mod download
 go mod verify
 ```
 
-当前项目最低要求 Go 1.27.2，以后端 `go.mod` 为准。较低版本可能触发工具链自动下载，需要联网；离线环境请先安装满足要求的 Go 版本。
+当前项目最低要求 Go 1.27.5，以后端 `go.mod` 为准。较低版本可能触发工具链自动下载，需要联网。离线环境请先安装满足要求的 Go 版本。
 
 ### 2. 启动开发依赖
 
@@ -147,7 +147,7 @@ corepack pnpm install --frozen-lockfile
 corepack pnpm run dev
 ```
 
-前端 `packageManager` 固定为 pnpm 12.4.1。打开 `http://127.0.0.1:3000`；默认 `.env.development` 通过同源代理连接 `http://127.0.0.1:9001`，`VITE_ENABLE_MOCK=false`。后端地址不同请修改 `VITE_PROXY_TARGET`，不要用 Mock 成功替代真实联调。
+前端 `packageManager` 固定为 pnpm 12.10.0。打开 `http://127.0.0.1:3000`；默认 `.env.development` 通过同源代理连接 `http://127.0.0.1:9001`，`VITE_ENABLE_MOCK=false`。后端地址不同请修改 `VITE_PROXY_TARGET`，不要用 Mock 成功替代真实联调。
 
 ### 7. 登录并完成首次业务验收
 
@@ -168,6 +168,21 @@ corepack pnpm run dev
 | 登录或业务请求返回 500/503 | 检查 `/health/readiness`、MySQL 及已启用的 Redis/队列依赖。 |
 | 登录后请求返回 401 | 查看具体 `code/msg`，核对会话、Cookie 与各进程 JWT 密钥。登录日志中 `revoked_code=6` 表示本人变更登录凭据，例如修改密码或换绑手机号。 |
 | 普通用户菜单缺失或业务请求返回 403 | 确认 `api-route` 已同步，再核对菜单/API 绑定及角色授权；不要关闭鉴权来绕过。 |
+
+### 使用仪表盘
+
+登录后，在「今日工作台」使用快捷入口，在「我的工作」处理待办、查看最近操作。快捷入口按账号权限显示，窄屏可点「展开全部」。表格行内的编辑、详情等操作可能收进「更多」菜单。
+
+| 区域 | 所需权限 | 数据口径 |
+| --- | --- | --- |
+| 今日概览 | `dashboard:overview` | 活跃用户按今日成功登录账号去重。请求总量和失败请求统计今天，任务完成率为成功次数除以总次数。 |
+| 访问趋势与请求诊断 | `dashboard:statistics` | 按所选日期展示请求量、错误数和成功登录次数。单日直接显示数值，多日可单看一项或对比三项。 |
+| 当前存储占用 | `dashboard:statistics` | 统计当前未删除的文件记录及总字节数，按类型展示字节占比。 |
+| 服务器监控 | `dashboard:monitor` | 页面可见时每 15 秒刷新，也可手动刷新。 |
+
+**日期只影响趋势和请求诊断。** 默认显示近 7 天，可切换到 30 天或自定义起止日期。自定义最多 90 个自然日，含首尾两天。服务端按统计时区解释日期，图表标注实际返回区间。切回已有的有效自定义区间会重新查询。
+
+请求耗时图以各耗时分组的总次数为分母，计算低于 100 毫秒的请求占比。HTTP 错误按次数列出前 10 项，点击状态码可调整参与占比计算的项目。所选区间没有 HTTP 错误时保留空态。「区间失败请求」统计业务码非零或 HTTP 状态码大于等于 400 的请求，同一次请求只计一次，因此可能高于图中合计。
 
 ## 登录与公共调用约定
 
@@ -209,7 +224,7 @@ Authorization: Bearer <access_token>
 | 内容 | 应放位置 | 例子 |
 | --- | --- | --- |
 | 数据库、Redis、JWT、进程级开关 | `config.yaml` | `mysql.*`、`redis.*`、`jwt.secret_key` |
-| 允许后台调整的运行时策略 | `sys_config` | 登录锁定次数、提醒提前量 |
+| 允许后台调整的运行时策略 | `sys_config` | 登录锁定次数、待办提醒开关 |
 | 页面展示选项、标签和颜色 | `sys_dict` | 通用状态、菜单类型、HTTP 方法 |
 | 定时任务启停与 Cron 表达式 | `task_definitions` | 任务状态、`cron_spec` |
 | 权限规则、状态机、字段语义 | 代码与 migration | `SecurityPolicy`、validator 枚举 |

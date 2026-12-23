@@ -1,42 +1,53 @@
 <template>
   <div class="docs-shell">
-    <div class="reading-progress" :style="{ transform: `scaleX(${readingProgress})` }"></div>
-    <header class="docs-header">
-      <a class="docs-brand" href="/" aria-label="返回 Gin Layout 首页">
-        <img :src="theme === 'dark' ? '/gin-layout-mark-dark.svg' : '/gin-layout-mark.svg'" alt="Gin Layout Logo" />
-        <span>Gin Layout</span>
-        <b>DOCS</b>
-      </a>
-      <div class="docs-header-actions">
-        <button
-          type="button"
-          class="theme-toggle-btn"
-          :aria-label="theme === 'dark' ? '切换为浅色模式' : '切换为暗色模式'"
-          @click="handleThemeToggle"
-        >
-          <svg v-if="theme === 'dark'" viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="12" cy="12" r="5" fill="none" stroke="currentColor" stroke-width="2" />
-            <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-          </svg>
-          <svg v-else viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
+    <div class="reading-progress" :style="{ transform: `scaleX(${readingProgress})` }" aria-hidden="true"></div>
+    <header ref="header" class="docs-header" :inert="!!panel">
+      <div class="docs-header-inner">
+        <a class="docs-brand" href="/" aria-label="返回 Gin Layout 首页">
+          <img :src="theme === 'dark' ? '/gin-layout-mark-dark.svg' : '/gin-layout-mark.svg'" alt="Gin Layout Logo" />
+          <span>Gin Layout</span>
+          <b>DOCS</b>
+        </a>
+        <nav class="docs-header-actions" aria-label="主导航">
+          <a href="/">官网首页</a>
+          <a href="/api/">API 目录</a>
+          <a href="https://github.com/wannanbigpig/gin-layout" target="_blank" rel="noreferrer">GitHub<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12 12 4M4.5 4H12v7.5" /></svg></a>
+          <ThemeToggle :theme="theme" @click="handleThemeToggle" />
+        </nav>
+      </div>
+      <div class="docs-toolbar">
+        <button type="button" class="guide-trigger" :aria-expanded="panel === 'guides'" aria-controls="guides" aria-label="选择文档" @click="showPanel('guides')">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h12" /></svg>
+          <span>当前文档</span><b>{{ currentGuide.title }}</b>
         </button>
-        <a href="/">官网首页</a>
-        <a href="/api/">API 目录</a>
-        <a href="https://github.com/wannanbigpig/gin-layout" target="_blank" rel="noreferrer">GitHub</a>
+        <button type="button" class="search-trigger" aria-label="搜索文档" aria-controls="guides" @click="showPanel('guides', true)">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.7" cy="8.7" r="5.5" /><path d="m13 13 4 4" /></svg>
+          <span>搜索文档</span>
+        </button>
+        <button type="button" :aria-expanded="panel === 'outline'" aria-controls="outline" @click="showPanel('outline')">
+          本页内容<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 8 5 5 5-5" /></svg>
+        </button>
       </div>
     </header>
 
-    <div class="docs-layout">
-      <aside class="docs-sidebar">
+    <div class="docs-layout" :data-panel="panel || null">
+      <div v-if="panel" class="docs-backdrop" aria-hidden="true" @click="closePanel"></div>
+      <aside id="guides" class="docs-sidebar" aria-label="文档目录" :role="panel === 'guides' ? 'dialog' : null" :aria-modal="panel === 'guides' || null">
+        <div class="drawer-heading">
+          文档目录
+          <button type="button" aria-label="关闭文档目录" @click="closePanel">×</button>
+        </div>
         <label class="docs-search">
           <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.7" cy="8.7" r="5.5" /><path d="m13 13 4 4" /></svg>
-          <input v-model.trim="searchQuery" type="search" placeholder="搜索文档正文与标题" aria-label="搜索文档" />
-          <kbd>/</kbd>
+          <input ref="searchInput" v-model.trim="searchQuery" type="search" placeholder="搜索文档正文与标题" aria-label="搜索文档" @keydown.enter="openFirstResult" />
+          <kbd v-if="!searchQuery">/</kbd>
         </label>
 
-        <nav aria-label="文档目录">
+        <div v-if="searchQuery" class="search-summary">
+          <span role="status">{{ searchLoading ? '正在搜索正文…' : `搜索结果 · ${searchResults.length}` }}</span>
+          <button type="button" @click="clearSearch">清空搜索</button>
+        </div>
+        <nav ref="guideNav" :aria-label="searchQuery ? '文档搜索结果' : '文档目录'" :class="{ searching: searchQuery }">
           <template v-for="group in filteredGroups" :key="group.name">
             <span class="nav-group">{{ group.name }}</span>
             <a
@@ -48,44 +59,31 @@
               @click="followGuide($event, guide.id, guide.hash)"
             >
               <span>{{ guide.index }}</span>
-              <div><b>{{ guide.title }}</b><small>{{ guide.snippet || guide.shortTitle }}</small></div>
+              <div>
+                <b>{{ guide.title }}</b>
+                <small v-if="guide.snippet">
+                  <template v-for="(part, index) in snippetParts(guide.snippet)" :key="index">
+                    <mark v-if="index === 1">{{ part }}</mark>
+                    <template v-else>{{ part }}</template>
+                  </template>
+                </small>
+                <small v-else>{{ guide.shortTitle }}</small>
+              </div>
             </a>
           </template>
-          <p v-if="searchLoading" class="nav-empty" role="status">正在搜索正文…</p>
-          <p v-else-if="filteredGroups.length === 0" class="nav-empty" role="status">未找到匹配内容，请更换关键词。</p>
-          <button v-if="searchQuery" type="button" @click="searchQuery = ''">清空搜索</button>
-          <p v-if="searchError" class="nav-empty" role="alert">部分文档未能加载。<button type="button" @click="loadSearchIndex">重试搜索</button></p>
+          <p v-if="!searchLoading && filteredGroups.length === 0" class="nav-empty" role="status">未找到匹配内容，请更换关键词。</p>
+          <p v-if="searchQuery && searchError" class="nav-empty" role="alert">部分文档未能加载。<button type="button" @click="loadSearchIndex">重试搜索</button></p>
         </nav>
 
       </aside>
 
-      <main class="docs-main">
-        <div class="mobile-doc-search">
-          <label class="docs-search">
-            <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.7" cy="8.7" r="5.5" /><path d="m13 13 4 4" /></svg>
-            <input v-model.trim="searchQuery" type="search" placeholder="搜索文档正文与标题" aria-label="搜索文档" />
-          </label>
-          <div v-if="searchQuery" class="mobile-search-results" aria-label="文档搜索结果">
-            <p v-if="searchLoading" role="status">正在搜索正文…</p>
-            <p v-else-if="searchResults.length === 0" role="status">未找到匹配内容，请更换关键词。</p>
-            <button v-for="guide in searchResults" :key="guide.id" type="button" @click="openGuide(guide.id, guide.hash)"><b>{{ guide.title }}</b><small>{{ guide.snippet }}</small></button>
-            <button type="button" @click="searchQuery = ''">清空搜索</button>
-            <p v-if="searchError" role="alert">部分文档未能加载。<button type="button" @click="loadSearchIndex">重试搜索</button></p>
-          </div>
-        </div>
-        <div class="mobile-guide-select">
-          <span>当前文档</span>
-          <select :value="currentGuide.id" aria-label="选择文档" @change="openGuide($event.target.value)">
-            <option v-for="guide in guides" :key="guide.id" :value="guide.id">{{ guide.title }}</option>
-          </select>
-        </div>
-
+      <main class="docs-main" :inert="!!panel">
         <Transition name="doc-fade" mode="out-in" @after-enter="handleContentReady">
           <article :key="currentGuide.id" class="doc-article" :data-guide="currentGuide.id">
             <div class="doc-meta">
               <span>{{ currentGuide.category }}</span>
-              <span>{{ currentGuide.readingTime }} 分钟阅读</span>
-              <a :href="currentGuide.sourceUrl" target="_blank" rel="noreferrer">在 GitHub 查看 Markdown</a>
+              <span><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5" /><path d="M10 5.8v4.4l2.8 1.8" /></svg>{{ currentGuide.readingTime }} 分钟阅读</span>
+              <a :href="currentGuide.sourceUrl" target="_blank" rel="noreferrer">在 GitHub 查看 Markdown<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12 12 4M4.5 4H12v7.5" /></svg></a>
             </div>
 
             <div v-if="loadingContent" class="doc-loading">
@@ -107,9 +105,22 @@
         </Transition>
       </main>
 
-      <aside class="docs-outline" aria-label="本文目录">
-        <span>本页内容</span>
-        <a v-for="item in outline" :key="item.id" :class="[`level-${item.level}`, { active: activeHeading === item.id }]" :href="`#${item.id}`">{{ item.title }}</a>
+      <aside id="outline" class="docs-outline" aria-label="本文目录" :role="panel === 'outline' ? 'dialog' : null" :aria-modal="panel === 'outline' || null">
+        <div class="drawer-heading">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 5h11M6 10h11M6 15h8M2.5 5H3M2.5 10H3M2.5 15H3" /></svg>
+          本页内容
+          <button type="button" aria-label="关闭本文目录" @click="closePanel">×</button>
+        </div>
+        <nav ref="outlineNav" aria-label="本页内容">
+          <a
+            v-for="item in outline"
+            :key="item.id"
+            :class="[`level-${item.level}`, { active: activeHeading === item.id }]"
+            :aria-current="activeHeading === item.id ? 'location' : undefined"
+            :href="`#${item.id}`"
+            @click="closePanel"
+          >{{ item.title }}</a>
+        </nav>
         <div class="outline-help"><b>发现文档问题？</b><p>欢迎在 GitHub 提交 Issue 或直接完善 Markdown。</p><a href="https://github.com/wannanbigpig/go-layout-doc/issues" target="_blank" rel="noreferrer">提交反馈 →</a></div>
       </aside>
     </div>
@@ -126,6 +137,7 @@ import 'prismjs/components/prism-bash.js'
 import 'prismjs/components/prism-yaml.js'
 import 'prismjs/components/prism-json.js'
 import 'prismjs/components/prism-sql.js'
+import ThemeToggle from './components/ThemeToggle.vue'
 import { useSiteTheme } from './theme.js'
 import { useGuideContent, guideFiles, guideHref, guidePath, resolveGuide } from './guide-content.js'
 import { useGuideSearch, searchGuides } from './guide-search.js'
@@ -171,7 +183,10 @@ const guideContentLoaders = {
 const searchQuery = ref('')
 const { contents: searchContents, loading: searchLoading, error: searchError, load: loadSearchIndex, dispose: disposeSearch } = useGuideSearch(guideContentLoaders)
 const searchResults = computed(() => searchGuides(guides, searchContents.value, searchQuery.value))
-watch(searchQuery, (query) => { if (query) void loadSearchIndex() })
+watch(searchQuery, (query) => {
+  guideNav.value.scrollTop = 0
+  if (query) void loadSearchIndex()
+})
 const currentGuideId = ref(props.initialGuide?.id || resolveGuide(window.location))
 const readingProgress = ref(0)
 const activeHeading = ref('')
@@ -179,10 +194,16 @@ const outline = ref(props.initialGuide?.outline || [])
 const renderedContent = ref(props.initialGuide?.html || '')
 const { loading: loadingContent, error: contentError, load: loadContent, dispose: disposeContent } = useGuideContent(guideContentLoaders, applyContent)
 
-let headingObserver = null
+const header = ref(null)
+const searchInput = ref(null)
+const guideNav = ref(null)
+const outlineNav = ref(null)
+const panel = ref('')
+let opener = null
+let headings = []
 
-const currentGuide = computed(() => guides.find((guide) => guide.id === currentGuideId.value) || guides[0])
-const currentIndex = computed(() => guides.findIndex((guide) => guide.id === currentGuide.value.id))
+const currentIndex = computed(() => Math.max(0, guides.findIndex((guide) => guide.id === currentGuideId.value)))
+const currentGuide = computed(() => guides[currentIndex.value])
 const previousGuide = computed(() => guides[currentIndex.value - 1])
 const nextGuide = computed(() => guides[currentIndex.value + 1])
 const filteredGroups = computed(() => {
@@ -243,6 +264,15 @@ function compileMarkdown(markdown) {
   for (const link of template.content.querySelectorAll('a[href]')) {
     link.setAttribute('href', guideHref(link.getAttribute('href'), guideFiles))
   }
+  // 小屏把多列表格按行展开，沿用 Markdown 原表头标注各列。
+  for (const table of template.content.querySelectorAll('table')) {
+    const labels = Array.from(table.querySelectorAll('th'), (cell) => cell.textContent)
+    if (labels.length < 3) continue
+    for (const row of table.querySelectorAll('tbody tr')) {
+      Array.from(row.cells).forEach((cell, index) => { cell.dataset.label = labels[index] })
+    }
+    table.classList.add('wide-table')
+  }
   return { html: template.innerHTML, outline: currentOutline }
 }
 
@@ -251,7 +281,7 @@ function escapeHtml(str) {
 }
 
 async function loadGuideContent(id) {
-  headingObserver?.disconnect()
+  headings = []
   activeHeading.value = ''
   outline.value = []
   renderedContent.value = ''
@@ -268,43 +298,69 @@ function applyContent(markdown) {
 
 function handleContentReady() {
   if (loadingContent.value || contentError.value) return
-  setupHeadingObserver()
+  headings = Array.from(document.querySelectorAll('.doc-content h2, .doc-content h3'))
+  updateScrollState()
   scrollToHashTarget()
 }
 
-// 解决外部直接访问形如 ?guide=xxx#section-3 时的锚点定位失效
+// 首次访问与跨文档搜索都要等正文挂载后再定位锚点。
 function scrollToHashTarget() {
-  const hash = window.location.hash
-  if (hash) {
-    try {
-      const target = document.querySelector(hash)
-      if (target) {
-        target.scrollIntoView({ behavior: 'smooth', block: 'start' })
-        activeHeading.value = hash.slice(1)
-        return
-      }
-    } catch {}
+  const target = document.getElementById(window.location.hash.slice(1))
+  if (target && target.closest('.doc-content')) {
+    target.scrollIntoView({ block: 'start' })
+    activeHeading.value = target.id
   }
 }
 
-function setupHeadingObserver() {
-  headingObserver?.disconnect()
+// 只滚动目录自身，避免长文章的选中项反过来拖动正文。
+function revealHeading() {
+  const nav = outlineNav.value
+  const link = nav?.querySelector('.active')
+  if (!link || !nav.clientHeight) return
+  const offset = link.offsetTop - nav.scrollTop
+  if (offset < 0 || offset + link.offsetHeight > nav.clientHeight) {
+    nav.scrollTop = link.offsetTop - nav.clientHeight / 3
+  }
+}
 
-  const headings = document.querySelectorAll('.doc-content h2, .doc-content h3')
-  if (!headings.length || !('IntersectionObserver' in window)) return
+watch(activeHeading, revealHeading, { flush: 'post' })
 
-  headingObserver = new IntersectionObserver((entries) => {
-    entries.forEach((entry) => {
-      if (entry.isIntersecting) {
-        activeHeading.value = entry.target.id
-      }
-    })
-  }, {
-    rootMargin: '-80px 0px -65% 0px',
-    threshold: 0
-  })
+async function showPanel(name, search = false) {
+  if (!panel.value) opener = document.activeElement
+  panel.value = name
+  if (name === 'guides' && !search) searchQuery.value = ''
+  await nextTick()
+  const drawer = document.getElementById(name)
+  const target = search ? searchInput.value : drawer.querySelector('.drawer-heading button')
+  target?.focus({ preventScroll: true })
+  if (name === 'outline') revealHeading()
+}
 
-  headings.forEach((h) => headingObserver.observe(h))
+function closePanel() {
+  if (!panel.value) return
+  panel.value = ''
+  nextTick(() => opener?.focus({ preventScroll: true }))
+}
+
+function clearSearch() {
+  searchQuery.value = ''
+  searchInput.value.focus()
+}
+
+function snippetParts(snippet) {
+  const start = snippet.toLowerCase().indexOf(searchQuery.value.toLowerCase())
+  if (start < 0) return [snippet]
+  const end = start + searchQuery.value.length
+  return [snippet.slice(0, start), snippet.slice(start, end), snippet.slice(end)]
+}
+
+function openFirstResult(event) {
+  if (event.isComposing || searchLoading.value || !searchQuery.value) return
+  const first = searchResults.value[0]
+  if (!first) return
+  // 关闭抽屉会把焦点还给搜索按钮，避免同一次回车再次激活它。
+  event.preventDefault()
+  openGuide(first.id, first.hash)
 }
 
 function followGuide(event, id, hash = '') {
@@ -315,6 +371,7 @@ function followGuide(event, id, hash = '') {
 
 function openGuide(id, hash = '') {
   if (!guides.some((guide) => guide.id === id)) return
+  closePanel()
   currentGuideId.value = id
   const url = new URL(window.location.href)
   url.pathname = guidePath(id)
@@ -322,7 +379,7 @@ function openGuide(id, hash = '') {
   url.hash = hash
   window.history.pushState({ guide: id }, '', url)
   document.title = `${currentGuide.value.title} · Gin Layout 文档`
-  window.scrollTo({ top: 0, behavior: 'smooth' })
+  window.scrollTo({ top: 0, behavior: 'instant' })
   loadGuideContent(id)
 }
 
@@ -345,7 +402,6 @@ async function handleContentClick(event) {
   // 2. 内部链接智能拦截，防止相对 .md 引发 404
   const link = event.target.closest('a')
   if (!link) return
-  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return
   const href = link.getAttribute('href') || ''
 
   if (href.startsWith('?guide=') || href.startsWith('/docs/')) {
@@ -357,17 +413,35 @@ async function handleContentClick(event) {
 function updateScrollState() {
   const scrollable = document.documentElement.scrollHeight - window.innerHeight
   readingProgress.value = scrollable > 0 ? Math.min(window.scrollY / scrollable, 1) : 0
+  if (!headings.length) return
+  // 对齐吸顶导航的下边界，快速跳转和向上滚动也能正确回到上一节。
+  const cutoff = header.value.offsetHeight + 40
+  const current = scrollable > 0 && window.scrollY >= scrollable - 1
+    ? headings.at(-1)
+    : headings.findLast((heading) => heading.getBoundingClientRect().top <= cutoff)
+  activeHeading.value = (current || headings[0]).id
 }
 
-function focusSearch(event) {
-  if (event.key === '/' && !['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) {
+function handleShortcut(event) {
+  if (event.key === 'Escape' && panel.value) {
     event.preventDefault()
-    Array.from(document.querySelectorAll('.docs-search input')).find((input) => input.getClientRects().length)?.focus()
+    closePanel()
   }
+  if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey || ['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return
+  event.preventDefault()
+  if (searchInput.value.getClientRects().length) searchInput.value.focus()
+  else showPanel('guides', true)
 }
 
-async function handleHistoryChange() {
+function handleResize() {
+  if (panel.value && !header.value.querySelector('.docs-toolbar').offsetHeight) closePanel()
+  updateScrollState()
+}
+
+function handleHistoryChange() {
+  closePanel()
   const nextId = resolveGuide(window.location)
+  if (nextId === currentGuideId.value) return
   currentGuideId.value = nextId
   document.title = `${currentGuide.value.title} · Gin Layout 文档`
   loadGuideContent(nextId)
@@ -382,7 +456,8 @@ onMounted(() => {
   currentGuideId.value = requested
   document.title = `${currentGuide.value.title} · Gin Layout 文档`
   window.addEventListener('scroll', updateScrollState, { passive: true })
-  window.addEventListener('keydown', focusSearch)
+  window.addEventListener('keydown', handleShortcut)
+  window.addEventListener('resize', handleResize)
   window.addEventListener('popstate', handleHistoryChange)
   if (needsNavigation || !renderedContent.value) loadGuideContent(requested)
   else handleContentReady()
@@ -392,8 +467,8 @@ onUnmounted(() => {
   disposeContent()
   disposeSearch()
   window.removeEventListener('scroll', updateScrollState)
-  window.removeEventListener('keydown', focusSearch)
+  window.removeEventListener('keydown', handleShortcut)
+  window.removeEventListener('resize', handleResize)
   window.removeEventListener('popstate', handleHistoryChange)
-  headingObserver?.disconnect()
 })
 </script>

@@ -80,26 +80,26 @@ function downloadOpenAPI() {
 </script>
 
 <style scoped>
-.api-reference { padding: 28px; border: 1px solid var(--api-line); border-radius: 12px; background: var(--api-card-bg); margin-bottom: 40px; min-width: 0; }
+.api-reference { padding: 28px; border: 1px solid var(--line); border-radius: 12px; background: var(--card-bg); margin-bottom: 40px; min-width: 0; }
 .reference-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
-h2 { margin: 0; color: var(--api-ink); }
-a { color: var(--api-primary); }
-.reference-version { color: var(--api-muted); font-size: 14px; }
+h2 { margin: 0; color: var(--ink); }
+a { color: var(--primary); }
+.reference-version { color: var(--muted); font-size: 14px; }
 .reference-search { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 24px 0; }
-input { min-width: 0; width: min(100%, 340px); padding: 10px; color: var(--api-text); background: var(--api-soft); border: 1px solid var(--api-line); border-radius: 6px; }
+input { min-width: 0; width: min(100%, 340px); padding: 10px; color: var(--text); background: var(--surface-soft); border: 1px solid var(--line); border-radius: 6px; }
 .reference-table, .reference-markdown :deep(pre) { max-width: 100%; overflow-x: auto; }
 table, .reference-markdown :deep(table) { border-collapse: collapse; width: 100%; }
-th, td, .reference-markdown :deep(th), .reference-markdown :deep(td) { padding: 10px 14px; border-bottom: 1px solid var(--api-line); text-align: left; }
+th, td, .reference-markdown :deep(th), .reference-markdown :deep(td) { padding: 10px 14px; border-bottom: 1px solid var(--line); text-align: left; }
 .error-table th:first-child, .error-table td:first-child { width: 110px; white-space: nowrap; }
 .error-table td:nth-child(2) { overflow-wrap: anywhere; }
 .error-table th:last-child, .error-table td:last-child { min-width: 220px; }
-.reference-code { padding: 18px; max-height: 70vh; overflow: auto; background: var(--api-code); color: #cbd5e1; border-radius: 8px; font-size: 12px; }
-.reference-download { padding: 8px 14px; margin-bottom: 8px; background: var(--api-primary-soft); color: var(--api-primary); border: 1px solid var(--api-line); border-radius: 6px; cursor: pointer; }
+.reference-code { padding: 18px; max-height: 70vh; overflow: auto; background: var(--code); color: #cbd5e1; border-radius: 8px; font-size: 12px; }
+.reference-download { padding: 8px 14px; margin-bottom: 8px; background: var(--primary-soft); color: var(--primary); border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
 .source-details { display: grid; grid-template-columns: minmax(120px, auto) 1fr; gap: 12px; }
-dt { color: var(--api-muted); }
+dt { color: var(--muted); }
 dd { margin: 0; overflow-wrap: anywhere; }
 .reference-markdown { line-height: 1.85; overflow-wrap: anywhere; }
-.reference-markdown :deep(pre) { padding: 16px; background: var(--api-soft); border-radius: 8px; }
-.reference-markdown :deep(a) { color: var(--api-primary); }
+.reference-markdown :deep(pre) { padding: 16px; background: var(--surface-soft); border-radius: 8px; }
+.reference-markdown :deep(a) { color: var(--primary); }
 @media (max-width: 640px) { .api-reference { padding: 16px; } .source-details { grid-template-columns: 1fr; gap: 6px; } dd { margin-bottom: 12px; } }
 </style>

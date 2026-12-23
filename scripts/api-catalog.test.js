@@ -24,6 +24,37 @@ test('personal groups, export summary and notification deletion have usable cont
   assert.deepEqual(endpoint('POST', 'system/notification/delete').requestBody, { id: 15 })
 })
 
+test('the system configuration guide uses the personal preference API for reminder lead time', () => {
+  const guide = fs.readFileSync(new URL('../docs/system-config.md', import.meta.url), 'utf8')
+  const preference = endpoint('GET', 'todo/reminder-preference')
+  assert.ok(guide.includes(preference.path))
+  assert.ok(guide.includes('`lead_minutes`'))
+  assert.ok(guide.includes(String(preference.responseExample.data.lead_minutes)))
+  assert.doesNotMatch(guide, /^\| `todo\.reminder_lead_minutes`/m)
+})
+
+test('the task guide and API examples distinguish delivery, execution and cancellation notifications', () => {
+  const guide = fs.readFileSync(new URL('../docs/task-runtime.md', import.meta.url), 'utf8')
+  const definitions = endpoint('GET', 'task/list')
+  assert.ok(guide.includes(definitions.path))
+  assert.ok(guide.includes('business_submit_only=true'))
+  assert.equal(definitions.responseExample.data.data[0].business_submit_only, true)
+  const cancel = endpoint('POST', 'task/run/cancel')
+  assert.ok(guide.includes(cancel.path))
+  assert.equal(cancel.responseExample.data.status, 9)
+  const list = endpoint('GET', 'task/run/list')
+  const detail = endpoint('GET', 'task/run/detail')
+  for (const field of ['can_cancel', 'cancel_block_reason', 'dispatch_status', 'cancel_sync_status']) {
+    assert.ok(guide.includes(`\`${field}\``))
+    assert.ok(list.description.includes(field))
+    assert.ok(detail.description.includes(field))
+    assert.equal(list.responseExample.data.data[0][field], detail.responseExample.data[field])
+  }
+  assert.equal(detail.responseExample.data.dispatch_status, 'sent')
+  assert.equal(detail.responseExample.data.cancel_sync_status, 'pending')
+  assert.equal(detail.responseExample.data.status, 3)
+})
+
 test('personal export detail uses its public ID and excludes operational identifiers', () => {
   const detail = endpoint('GET', 'system/export/detail')
   assert.deepEqual(detail.parameters.map((item) => item.name), ['public_id'])
@@ -32,7 +63,7 @@ test('personal export detail uses its public ID and excludes operational identif
     assert.match(item.public_id, /^[0-9a-f-]{36}$/)
     assert.ok(Number.isInteger(item.status) && item.status >= 1 && item.status <= 8)
     assert.ok([1, 2].includes(item.scene))
-    for (const field of ['id', 'task_run_id', 'trigger_user_id', 'file_id', 'queue', 'error_message']) {
+    for (const field of ['id', 'task_run_id', 'trigger_user_id', 'file_id', 'queue', 'error_message', 'can_cancel', 'cancel_block_reason', 'dispatch_status', 'cancel_sync_status']) {
       assert.equal(field in item, false, `personal export must not advertise ${field}`)
     }
   }
@@ -99,12 +130,23 @@ test('product menu example resolves to the actual frontend product page', (t) =>
 
 test('login, refresh and token-check samples match the response envelope', () => {
   assert.deepEqual(Object.keys(endpoint('GET', 'login-captcha').responseExample.data).sort(), ['answer', 'b64s', 'id'])
+  const assertSession = (session) => {
+    assert.deepEqual(Object.keys(session).sort(), [
+      'access_seconds', 'idle_expires_at', 'refresh_seconds', 'server_time', 'session_expires_at', 'session_id', 'warning_seconds',
+    ])
+    assert.equal(typeof session.session_id, 'string')
+    assert.ok(session.session_id.length > 0)
+    assert.ok(session.idle_expires_at > session.server_time)
+    assert.ok(session.session_expires_at > session.server_time)
+  }
+  assertSession(endpoint('POST', 'auth/activity').responseExample.data)
   for (const path of ['login', 'login/sms', 'auth/refresh']) {
     const data = endpoint('POST', path).responseExample.data
     const expectedFields = path === 'auth/refresh'
-      ? ['access_token', 'expires_at', 'previous_session_id', 'token_type']
-      : ['access_token', 'expires_at', 'token_type']
+      ? ['access_token', 'expires_at', 'previous_session_id', 'session', 'token_type']
+      : ['access_token', 'expires_at', 'session', 'token_type']
     assert.deepEqual(Object.keys(data).sort(), expectedFields)
+    assertSession(data.session)
     assert.equal(Number.isInteger(data.expires_at), true)
     assert.ok(data.expires_at > 1_000_000_000)
   }

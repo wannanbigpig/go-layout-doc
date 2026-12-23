@@ -1,21 +1,21 @@
 {
   "backendVersion": "0.11.0",
   "tag": "v0.11.0",
-  "commit": "cf86b24a821abb4b8e44c2f9b159156d604eefc5",
+  "commit": "90a284db267b6020861425d2a9d08ed39cda6142",
   "dirty": false,
-  "state": "development",
-  "ref": "cf86b24a821abb4b8e44c2f9b159156d604eefc5",
+  "state": "tagged",
+  "ref": "v0.11.0",
   "repository": "https://github.com/wannanbigpig/gin-layout",
   "frontend": {
     "version": "0.11.0",
     "tag": "v0.11.0",
-    "commit": "42ed4e15551a62b776f489355c0324b3736cbe4f",
+    "commit": "54ac8c066d1d07900e0b001e9ce2df52b837ff08",
     "dirty": false,
-    "state": "development",
-    "ref": "42ed4e15551a62b776f489355c0324b3736cbe4f",
+    "state": "tagged",
+    "ref": "v0.11.0",
     "repository": "https://github.com/wannanbigpig/go-admin-ui",
     "hashes": {
-      "package": "6fe68154d680d7039b828be81c0a796ae314eb1a692256a6f46a20f45efab2a9",
+      "package": "4a38e8cbbbe4308f1c7f36541049b11b04d26c939f5935dd29c370050c04b26f",
       "release": "fec676b8fc88960866c26cb4e9d3786b8734fae38f926260c11eefaea326a5e0"
     }
   },
@@ -30,17 +30,14 @@
     }
   },
   "schemaCoverage": "routes-and-security",
-  "upgradeResources": [
-    "BUSINESS_TAGS.md",
-    "MIGRATE_COMMANDS.md"
-  ],
+  "upgradeResources": [],
   "hashes": {
-    "documentation": "383e5d7e7111633d20b1b84ffa777cdecd79c23e4b5f878e3ab6476ef1707082",
-    "openapi": "111a46bf6fc96c17aaade65f597ff5095adfa5cc551255ef4d570ed569c500be",
-    "catalog": "70c78821fc0ce8d8a60103dd301c9af6c60b3235195411de087a9b1f7c8aa1ca",
+    "documentation": "b9acc4e545ba5ddba381aec2e877abbd60e620522f4a63422ad9e453bf0964c9",
+    "openapi": "5c5b7f5ffa7ead4359aa74f26785bb3effeeaf0248dc37f14288169bf8f2d39d",
+    "catalog": "56672e203a26a9851f0ebc486243c87366a9965e1c4deecf1418a383fd261b3e",
     "errorCodes": "d02a6edac471c4b1f2404f7dcaed71f7dc0c5e4af281c7e5825cfa2c6c1c2157",
-    "upgradeGuide": "d2bddba08551ef66fe6e0b6526c41c45321cfe9f3e846284d1bb2a4637116e2b",
-    "upgradeResources": "09b91268396129a98c8fd9c432e05db3b6a549957dbc67177c61064149d605b6"
+    "upgradeGuide": "48a57b5f076f70df5b959a5ec718d657be28aa757d2ce9e3e8bce094be40d98d",
+    "upgradeResources": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
   },
-  "snapshot": "1c49155cbc599ed8b479745baca3a1e8645a322ba123ab55ad48fba71e997757"
+  "snapshot": "71743dc759012dd60ba9882478e89cfe757d468269461a39ebaf4f92d9e6e2ef"
 }

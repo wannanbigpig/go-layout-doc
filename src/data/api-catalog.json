@@ -3658,7 +3658,16 @@
         "data": {
           "access_token": "<access_token>",
           "token_type": "Bearer",
-          "expires_at": 1790812800
+          "expires_at": 1790812800,
+          "session": {
+            "session_id": "fc7d04ea-85b3-45f1-a533-98dd1db13bc0",
+            "server_time": 1790805600,
+            "idle_expires_at": 1790812800,
+            "session_expires_at": 1791064800,
+            "access_seconds": 7200,
+            "refresh_seconds": 86400,
+            "warning_seconds": 180
+          }
         },
         "cost": "2.31ms",
         "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
@@ -3798,7 +3807,16 @@
         "data": {
           "access_token": "<access_token>",
           "token_type": "Bearer",
-          "expires_at": 1790812800
+          "expires_at": 1790812800,
+          "session": {
+            "session_id": "fc7d04ea-85b3-45f1-a533-98dd1db13bc0",
+            "server_time": 1790805600,
+            "idle_expires_at": 1790812800,
+            "session_expires_at": 1791064800,
+            "access_seconds": 7200,
+            "refresh_seconds": 86400,
+            "warning_seconds": 180
+          }
         },
         "cost": "2.31ms",
         "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
@@ -3849,6 +3867,15 @@
           "access_token": "<access_token>",
           "token_type": "Bearer",
           "expires_at": 1790812800,
+          "session": {
+            "session_id": "fc7d04ea-85b3-45f1-a533-98dd1db13bc0",
+            "server_time": 1790805600,
+            "idle_expires_at": 1790812800,
+            "session_expires_at": 1791064800,
+            "access_seconds": 7200,
+            "refresh_seconds": 86400,
+            "warning_seconds": 180
+          },
           "previous_session_id": "fc7d04ea-85b3-45f1-a533-98dd1db13bc0"
         },
         "cost": "2.31ms",
@@ -3883,6 +3910,32 @@
       },
       "responseKind": "JSON",
       "source": "cookie"
+    },
+    {
+      "group": "认证会话",
+      "method": "POST",
+      "path": "/admin/v1/auth/activity",
+      "title": "上报用户操作",
+      "description": "仅人工操作时调用。server_time、idle_expires_at、session_expires_at 为服务端当前时间、闲置截止时间、最长登录截止时间（Unix 秒）。warning_seconds 为提前提醒秒数，0=不提醒。",
+      "auth": "Access Token",
+      "parameters": [],
+      "responseExample": {
+        "code": 0,
+        "msg": "OK",
+        "data": {
+          "session_id": "fc7d04ea-85b3-45f1-a533-98dd1db13bc0",
+          "server_time": 1790805600,
+          "idle_expires_at": 1790812800,
+          "session_expires_at": 1791064800,
+          "access_seconds": 7200,
+          "refresh_seconds": 86400,
+          "warning_seconds": 180
+        },
+        "cost": "2.31ms",
+        "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
+      },
+      "responseKind": "JSON",
+      "source": "none"
     },
     {
       "group": "认证会话",
@@ -5130,18 +5183,27 @@
               "key": 1,
               "title": "活跃用户",
               "value": 42,
+              "suffix": "",
+              "compare": "较昨日",
+              "change": "+5.0%",
               "type": "success"
             },
             {
               "key": 2,
               "title": "请求总量",
               "value": 1462,
+              "suffix": "",
+              "compare": "较昨日",
+              "change": "+14.2%",
               "type": "success"
             },
             {
               "key": 3,
               "title": "异常告警",
               "value": 2,
+              "suffix": "",
+              "compare": "较昨日",
+              "change": "+100.0%",
               "type": "danger"
             },
             {
@@ -5149,10 +5211,75 @@
               "title": "任务完成率",
               "value": 98.5,
               "suffix": "%",
+              "compare": "计划完成",
+              "change": "+0.0%",
               "type": "primary"
             }
           ],
-          "activities": []
+          "user_login": {
+            "last_login": "2026-09-16 09:12:00",
+            "last_ip": "127.0.0.1"
+          },
+          "activities": [],
+          "storage": {
+            "total_count": 10,
+            "total_size_bytes": 524288,
+            "by_type": [
+              {
+                "file_type": 1,
+                "count": 10,
+                "size_bytes": 524288
+              }
+            ]
+          },
+          "trend": {
+            "dates": [
+              "09-10",
+              "09-11",
+              "09-12",
+              "09-13",
+              "09-14",
+              "09-15",
+              "09-16"
+            ],
+            "requests": [
+              832,
+              856,
+              921,
+              1040,
+              1104,
+              1280,
+              1462
+            ],
+            "errors": [
+              0,
+              0,
+              1,
+              2,
+              0,
+              1,
+              2
+            ],
+            "logins": [
+              24,
+              18,
+              26,
+              30,
+              32,
+              36,
+              42
+            ]
+          },
+          "error_codes": [
+            {
+              "status_code": 404,
+              "count": 1
+            },
+            {
+              "status_code": 500,
+              "count": 1
+            }
+          ]
         },
         "cost": "2.31ms",
         "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
@@ -5165,7 +5292,7 @@
       "method": "GET",
       "path": "/admin/v1/dashboard/statistics",
       "title": "仪表盘统计",
-      "description": "",
+      "description": "趋势和耗时按所选自然日统计，最多 90 天。errors.total 是失败请求数，HTTP 和业务错误可重叠，各自最多返回 10 项。存储量为当前值。",
       "auth": "接口权限",
       "parameters": [
         {
@@ -5192,6 +5319,65 @@
           "window_days": 2,
           "window_start": "2026-09-15",
           "window_end": "2026-09-16T23:59:59+08:00",
+          "generated_at": "2026-09-16T16:12:00+08:00",
+          "summary": {
+            "total_requests": 2742,
+            "total_errors": 3,
+            "total_logins": 78,
+            "avg_response_ms": 96.4,
+            "storage_total_count": 10,
+            "storage_total_size_bytes": 524288
+          },
+          "trend": {
+            "days": [
+              {
+                "date": "2026-09-15",
+                "login_count": 36,
+                "request_count": 1280,
+                "error_count": 1
+              },
+              {
+                "date": "2026-09-16",
+                "login_count": 42,
+                "request_count": 1462,
+                "error_count": 2
+              }
+            ]
+          },
+          "response_time": {
+            "avg_ms": 96.4,
+            "buckets": [
+              {
+                "label": "lt_100ms",
+                "lower_ms": 0,
+                "upper_ms": 100,
+                "count": 2016
+              },
+              {
+                "label": "100_300ms",
+                "lower_ms": 100,
+                "upper_ms": 300,
+                "count": 604
+              },
+              {
+                "label": "300_1000ms",
+                "lower_ms": 300,
+                "upper_ms": 1000,
+                "count": 108
+              },
+              {
+                "label": "1s_3s",
+                "lower_ms": 1000,
+                "upper_ms": 3000,
+                "count": 12
+              },
+              {
+                "label": "gt_3s",
+                "lower_ms": 3000,
+                "count": 2
+              }
+            ]
+          },
           "errors": {
             "total": 3,
             "categories": [
@@ -5208,28 +5394,38 @@
               {
                 "key": 3,
                 "title": "业务失败",
+                "count": 3
+              }
+            ],
+            "status_codes": [
+              {
+                "status_code": 404,
+                "count": 2
+              },
+              {
+                "status_code": 500,
+                "count": 1
+              }
+            ],
+            "biz_status_codes": [
+              {
+                "status_code": 404,
+                "count": 2
+              },
+              {
+                "status_code": 500,
                 "count": 1
               }
             ]
           },
-          "summary": {
-            "total_requests": 2742,
-            "total_errors": 3,
-            "total_logins": 78
-          },
-          "trend": {
-            "days": [
+          "storage": {
+            "total_count": 10,
+            "total_size_bytes": 524288,
+            "by_type": [
               {
-                "date": "2026-09-15",
-                "login_count": 36,
-                "request_count": 1280,
-                "error_count": 1
-              },
-              {
-                "date": "2026-09-16",
-                "login_count": 42,
-                "request_count": 1462,
-                "error_count": 2
+                "file_type": 1,
+                "count": 10,
+                "size_bytes": 524288
               }
             ]
           }
@@ -5251,10 +5447,66 @@
         "code": 0,
         "msg": "OK",
         "data": {
-          "cpu_percent": 18.6,
-          "memory_percent": 42.1,
-          "goroutines": 83,
-          "uptime_seconds": 86400
+          "host": {
+            "cpu": {
+              "usage_percent": 18.6,
+              "cores": 4
+            },
+            "memory": {
+              "total": 8589934592,
+              "used": 3221225472,
+              "available": 5368709120,
+              "usage_percent": 37.5
+            },
+            "disk": {
+              "total": 107374182400,
+              "used": 21474836480,
+              "free": 85899345920,
+              "usage_percent": 20
+            },
+            "load": {
+              "load1": 0.4,
+              "load5": 0.6,
+              "load15": 0.5
+            },
+            "uptime": 86400,
+            "hostname": "app-01",
+            "os": "linux",
+            "platform": "ubuntu",
+            "updated_at": "2026-09-16T16:12:00+08:00"
+          },
+          "runtime": {
+            "goroutines": 83,
+            "heap_alloc": 16777216,
+            "heap_inuse": 18874368,
+            "heap_sys": 25165824,
+            "heap_released": 4194304,
+            "gc_cycles": 120,
+            "gc_pause_total_ns": 10420000,
+            "go_version": "go1.26.0"
+          },
+          "app": {
+            "online_sessions": 21,
+            "ws_online": 17,
+            "queue_pending": 0,
+            "queue_retrying": 0,
+            "queue_running": 0,
+            "queue_stats": [],
+            "audit": {
+              "accepted": 1462,
+              "sampled_out": 0,
+              "queue_enqueued": 1462,
+              "queue_fallback": 0,
+              "fallback_buffered": 0,
+              "persisted": 1462,
+              "persist_failures": 0,
+              "permanent_dropped": 0,
+              "overflow_dropped": 0,
+              "stats_failures": 0,
+              "fallback_pending": 0,
+              "storage_unavailable": false
+            }
+          }
         },
         "cost": "2.31ms",
         "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
@@ -5274,40 +5526,17 @@
         "code": 0,
         "msg": "OK",
         "data": {
-          "login_at": "2026-09-16 23:24:26",
-          "login_ip": "127.0.0.1",
-          "quick_entries": [
-            {
-              "id": 10,
-              "title": "产品管理",
-              "name": "Product",
-              "code": "product",
-              "path": "/product",
-              "type": 2,
-              "status": 1,
-              "is_show": 1,
-              "api_list": [
-                12,
-                13
-              ]
-            }
-          ],
-          "recent_activities": [
-            {
-              "id": 31,
-              "request_id": "req_01J8ABCD",
-              "method": "POST",
-              "request_kind": 1,
-              "execution_time_scope": 1,
-              "base_url": "/admin/v1/product/update",
-              "operation_name": "更新产品",
-              "operator_account": "zhangsan",
-              "operation_status": 0,
-              "is_high_risk": 0,
-              "execution_time_us": 23840,
-              "created_at": "2026-09-16 10:20:30"
-            }
-          ]
+          "user_login": {
+            "last_login": "2026-09-16 09:12:00",
+            "last_ip": "127.0.0.1"
+          },
+          "activities": [],
+          "summary": {
+            "today_operations": 0,
+            "today_failures": 0,
+            "today_changes": 0,
+            "unread_notifications": 2
+          }
         },
         "cost": "2.31ms",
         "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
@@ -6134,7 +6363,7 @@
           "location": "Body",
           "type": "integer",
           "required": true,
-          "description": "排序值，不能为 0",
+          "description": "排序值，0 至 2147483647，越大越靠前",
           "example": 100
         }
       ],
@@ -6162,27 +6391,11 @@
       "auth": "接口权限",
       "parameters": [
         {
-          "name": "page",
-          "location": "Query",
-          "type": "integer",
-          "required": false,
-          "description": "页码，从 1 开始",
-          "example": 1
-        },
-        {
-          "name": "per_page",
-          "location": "Query",
-          "type": "integer",
-          "required": false,
-          "description": "每页条数，最大 200",
-          "example": 10
-        },
-        {
           "name": "keyword",
           "location": "Query",
           "type": "string",
           "required": false,
-          "description": "标题、名称或编码关键词",
+          "description": "标题、路径模糊匹配或编码精确匹配",
           "example": "产品"
         },
         {
@@ -6206,24 +6419,18 @@
         "code": 0,
         "msg": "OK",
         "data": {
-          "total": 1,
-          "per_page": 10,
-          "current_page": 1,
-          "last_page": 1,
-          "data": [
+          "result": [
             {
               "id": 10,
-              "title": "产品管理",
               "name": "Product",
-              "code": "product",
-              "path": "/product",
+              "path": "/business/product",
+              "component_key": "product:index",
+              "pid": 0,
               "type": 2,
               "status": 1,
               "is_show": 1,
-              "api_list": [
-                12,
-                13
-              ]
+              "is_auth": 1,
+              "title": "产品管理"
             }
           ]
         },
@@ -6254,13 +6461,18 @@
         "msg": "OK",
         "data": {
           "id": 10,
-          "title": "产品管理",
           "name": "Product",
-          "code": "product",
-          "path": "/product",
+          "path": "/business/product",
+          "component_key": "product:index",
+          "pid": 0,
           "type": 2,
           "status": 1,
           "is_show": 1,
+          "is_auth": 1,
+          "title_i18n": {
+            "zh-CN": "产品管理",
+            "en-US": "Products"
+          },
           "api_list": [
             12,
             13
@@ -6340,6 +6552,14 @@
           "required": false,
           "description": "状态：0=禁用，1=启用",
           "example": 1
+        },
+        {
+          "name": "sort",
+          "location": "Body",
+          "type": "integer",
+          "required": false,
+          "description": "排序值，0 至 2147483647，越大越靠前",
+          "example": 100
         }
       ],
       "requestBody": {
@@ -6355,7 +6575,8 @@
           12,
           13
         ],
-        "status": 1
+        "status": 1,
+        "sort": 100
       },
       "responseExample": {
         "code": 0,
@@ -6513,7 +6734,7 @@
           "location": "Body",
           "type": "integer",
           "required": false,
-          "description": "排序值",
+          "description": "排序值，0 至 2147483647，越大越靠前",
           "example": 100
         },
         {
@@ -6869,6 +7090,14 @@
           "example": [
             1
           ]
+        },
+        {
+          "name": "sort",
+          "location": "Body",
+          "type": "integer",
+          "required": false,
+          "description": "排序值，0 至 8388607，越大越靠前",
+          "example": 100
         }
       ],
       "requestBody": {
@@ -6883,7 +7112,8 @@
         ],
         "dept_ids": [
           1
-        ]
+        ],
+        "sort": 100
       },
       "responseExample": {
         "code": 0,
@@ -6939,7 +7169,7 @@
           "location": "Body",
           "type": "integer",
           "required": false,
-          "description": "排序值",
+          "description": "排序值，0 至 8388607，越大越靠前",
           "example": 100
         },
         {
@@ -7262,7 +7492,7 @@
           "location": "Body",
           "type": "integer",
           "required": false,
-          "description": "排序权重，数值大者优先",
+          "description": "排序权重，0 至 16777215，越大越靠前",
           "example": 10
         },
         {
@@ -7335,7 +7565,7 @@
           "location": "Body",
           "type": "integer",
           "required": false,
-          "description": "排序权重，数值大者优先",
+          "description": "排序权重，0 至 16777215，越大越靠前",
           "example": 10
         },
         {
@@ -7444,22 +7674,6 @@
       "auth": "接口权限",
       "parameters": [
         {
-          "name": "page",
-          "location": "Query",
-          "type": "integer",
-          "required": false,
-          "description": "页码，从 1 开始",
-          "example": 1
-        },
-        {
-          "name": "per_page",
-          "location": "Query",
-          "type": "integer",
-          "required": false,
-          "description": "每页条数，最大 200",
-          "example": 10
-        },
-        {
           "name": "name",
           "location": "Query",
           "type": "string",
@@ -7472,7 +7686,7 @@
           "location": "Query",
           "type": "integer",
           "required": false,
-          "description": "上级部门 ID",
+          "description": "上级部门 ID，0 表示顶级部门",
           "example": 0
         }
       ],
@@ -7480,18 +7694,15 @@
         "code": 0,
         "msg": "OK",
         "data": {
-          "total": 1,
-          "per_page": 10,
-          "current_page": 1,
-          "last_page": 1,
-          "data": [
+          "result": [
             {
               "id": 1,
               "name": "总部",
               "pid": 0,
               "sort": 100,
-              "description": "默认组织",
-              "children": []
+              "level": 1,
+              "children_num": 0,
+              "role_list": []
             }
           ]
         },
@@ -7570,7 +7781,7 @@
           "location": "Body",
           "type": "integer",
           "required": false,
-          "description": "排序值",
+          "description": "排序值，0 至 2147483647，越大越靠前",
           "example": 100
         }
       ],
@@ -7634,7 +7845,7 @@
           "location": "Body",
           "type": "integer",
           "required": false,
-          "description": "排序值",
+          "description": "排序值，0 至 2147483647，越大越靠前",
           "example": 100
         }
       ],
@@ -8239,6 +8450,14 @@
           "required": false,
           "description": "状态：0=禁用，1=启用",
           "example": 1
+        },
+        {
+          "name": "sort",
+          "location": "Body",
+          "type": "integer",
+          "required": false,
+          "description": "排序值，0 至 4294967295，越大越靠前",
+          "example": 100
         }
       ],
       "requestBody": {
@@ -8250,7 +8469,8 @@
         "config_value": "Gin Layout",
         "value_type": 1,
         "group_code": "base",
-        "status": 1
+        "status": 1,
+        "sort": 100
       },
       "responseExample": {
         "code": 0,
@@ -8357,7 +8577,7 @@
           "location": "Body",
           "type": "integer",
           "required": false,
-          "description": "排序值",
+          "description": "排序值，0 至 4294967295，越大越靠前",
           "example": 100
         },
         {
@@ -8602,7 +8822,7 @@
           "location": "Body",
           "type": "integer",
           "required": false,
-          "description": "排序值",
+          "description": "排序值，0 至 4294967295，越大越靠前",
           "example": 100
         }
       ],
@@ -8664,7 +8884,7 @@
           "location": "Body",
           "type": "integer",
           "required": false,
-          "description": "排序值",
+          "description": "排序值，0 至 4294967295，越大越靠前",
           "example": 100
         },
         {
@@ -8880,6 +9100,14 @@
           "required": false,
           "description": "状态：0=禁用，1=启用",
           "example": 1
+        },
+        {
+          "name": "sort",
+          "location": "Body",
+          "type": "integer",
+          "required": false,
+          "description": "排序值，0 至 4294967295，越大越靠前",
+          "example": 100
         }
       ],
       "requestBody": {
@@ -8891,7 +9119,8 @@
         "value": "web",
         "color": "#22c55e",
         "is_default": 0,
-        "status": 1
+        "status": 1,
+        "sort": 100
       },
       "responseExample": {
         "code": 0,
@@ -8982,7 +9211,7 @@
           "location": "Body",
           "type": "integer",
           "required": false,
-          "description": "排序值",
+          "description": "排序值，0 至 4294967295，越大越靠前",
           "example": 100
         },
         {
@@ -10896,7 +11125,7 @@
       "method": "GET",
       "path": "/admin/v1/system/export/list",
       "title": "我的导出列表",
-      "description": "",
+      "description": "仅当导出仍在等待（status=1）且自动投递次数耗尽时，返回 dispatch_status=failed，表示投递未确认。请提供 public_id 联系管理员核对，避免重复提交。",
       "auth": "Access Token",
       "parameters": [
         {
@@ -11035,7 +11264,7 @@
       "method": "GET",
       "path": "/admin/v1/system/export/detail",
       "title": "我的导出详情",
-      "description": "",
+      "description": "仅当导出仍在等待（status=1）且自动投递次数耗尽时，返回 dispatch_status=failed，表示投递未确认。请提供 public_id 联系管理员核对，避免重复提交。",
       "auth": "Access Token",
       "parameters": [
         {
@@ -12254,7 +12483,7 @@
       "method": "GET",
       "path": "/admin/v1/task/list",
       "title": "任务定义列表",
-      "description": "",
+      "description": "注册型异步任务的定义返回只读标记 business_submit_only=true，表示只能从业务入口提交，优先于历史 allow_manual 配置。其他任务省略该标记，内置导出仍从对应业务页面发起。",
       "auth": "接口权限",
       "parameters": [
         {
@@ -12295,7 +12524,7 @@
           "type": "string",
           "required": false,
           "description": "任务编码",
-          "example": "cron:file-access-flush"
+          "example": "report:preview"
         },
         {
           "name": "name",
@@ -12303,7 +12532,7 @@
           "type": "string",
           "required": false,
           "description": "任务名称",
-          "example": "系统清理"
+          "example": "生成报表预览"
         },
         {
           "name": "kind",
@@ -12311,14 +12540,14 @@
           "type": "integer",
           "required": false,
           "description": "任务类型，1=异步，2=定时",
-          "example": 2
+          "example": 1
         },
         {
           "name": "status",
           "location": "Query",
           "type": "integer",
           "required": false,
-          "description": "状态：0=禁用，1=启用",
+          "description": "状态，0=禁用，1=启用",
           "example": 1
         },
         {
@@ -12326,8 +12555,8 @@
           "location": "Query",
           "type": "integer",
           "required": false,
-          "description": "是否允许手动触发",
-          "example": 1
+          "description": "手动触发配置，0=禁止，1=允许",
+          "example": 0
         }
       ],
       "responseExample": {
@@ -12340,15 +12569,16 @@
           "last_page": 1,
           "data": [
             {
-              "id": 4,
-              "code": "cron:file-access-flush",
-              "name": "文件访问时间回写",
-              "kind": 2,
-              "record_success_mode": 3,
+              "id": 9,
+              "code": "report:preview",
+              "name": "生成报表预览",
+              "kind": 1,
+              "queue": "default",
+              "record_success_mode": 1,
               "status": 1,
-              "allow_manual": 1,
-              "allow_retry": 0,
-              "cron_spec": "0 * * * * *"
+              "allow_manual": 0,
+              "allow_retry": 1,
+              "business_submit_only": true
             }
           ]
         },
@@ -12370,7 +12600,7 @@
           "location": "Body",
           "type": "string",
           "required": true,
-          "description": "任务编码",
+          "description": "已启用并允许手动触发的任务编码。可手动触发投递型 Cron 扫描。通过 taskkit.RegisterAsync 注册的异步任务仅从业务入口提交",
           "example": "cron:file-access-flush"
         },
         {
@@ -12386,7 +12616,7 @@
           "location": "Body",
           "type": "string",
           "required": false,
-          "description": "幂等任务 ID",
+          "description": "异步任务的队列标识或手动 Cron 的来源标识。前次 Cron 结束后使用同一 ID 仍可再次执行。子任务由 Submit 按任务编码、业务键和版本去重。managed: 前缀由框架保留",
           "example": "manual-20260916-001"
         },
         {
@@ -12508,7 +12738,21 @@
       "responseExample": {
         "code": 0,
         "msg": "OK",
-        "data": {},
+        "data": {
+          "id": 4,
+          "code": "cron:file-access-flush",
+          "name": "文件访问时间回写",
+          "kind": 2,
+          "record_success_mode": 2,
+          "status": 1,
+          "allow_manual": 1,
+          "allow_retry": 0,
+          "cron_spec": "0 * * * * *",
+          "record_success_rate": 10,
+          "record_success_interval_seconds": 300,
+          "record_detail_on_manual": 1,
+          "record_detail_on_failure": 1
+        },
         "cost": "2.31ms",
         "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
       },
@@ -12528,14 +12772,14 @@
           "type": "string",
           "required": true,
           "description": "任务编码",
-          "example": "cron:file-access-flush"
+          "example": "report:preview"
         },
         {
           "name": "status",
           "location": "Body",
           "type": "integer",
           "required": true,
-          "description": "状态：0=禁用，1=启用",
+          "description": "状态，0=禁用，1=启用",
           "example": 1
         },
         {
@@ -12543,15 +12787,15 @@
           "location": "Body",
           "type": "integer",
           "required": true,
-          "description": "是否允许手动触发：0/1",
-          "example": 1
+          "description": "手动触发，0=禁止，1=允许。business_submit_only=true 或内置导出任务只允许传 0",
+          "example": 0
         },
         {
           "name": "allow_retry",
           "location": "Body",
           "type": "integer",
           "required": true,
-          "description": "是否允许重试：0/1",
+          "description": "人工重试，0=禁止，1=允许",
           "example": 1
         },
         {
@@ -12559,21 +12803,32 @@
           "location": "Body",
           "type": "string",
           "required": false,
-          "description": "含秒字段的 Cron 表达式",
-          "example": "0 * * * * *"
+          "description": "仅定时任务填写含秒字段的 Cron 表达式",
+          "example": ""
         }
       ],
       "requestBody": {
-        "task_code": "cron:file-access-flush",
+        "task_code": "report:preview",
         "status": 1,
-        "allow_manual": 1,
+        "allow_manual": 0,
         "allow_retry": 1,
-        "cron_spec": "0 * * * * *"
+        "cron_spec": ""
       },
       "responseExample": {
         "code": 0,
         "msg": "OK",
-        "data": {},
+        "data": {
+          "id": 9,
+          "code": "report:preview",
+          "name": "生成报表预览",
+          "kind": 1,
+          "queue": "default",
+          "record_success_mode": 1,
+          "status": 1,
+          "allow_manual": 0,
+          "allow_retry": 1,
+          "business_submit_only": true
+        },
         "cost": "2.31ms",
         "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
       },
@@ -12584,7 +12839,7 @@
       "method": "GET",
       "path": "/admin/v1/task/run/list",
       "title": "任务执行记录列表",
-      "description": "",
+      "description": "status 表示执行结果。can_cancel 表示任务中心可否申请取消或重发信号，操作还需 task:cancel 权限。受限原因见 cancel_block_reason。dispatch_status 表示队列投递，pending=待投递，sent=已入队，failed=投递未确认（已耗尽自动尝试次数），stopped=已停止投递。cancel_sync_status 表示取消结果通知，pending=待同步，sent=已同步，failed=同步失败。无对应投递记录时省略该状态。示例中的任务在协作取消期间先执行成功，最终结果仍待通知。",
       "auth": "接口权限",
       "parameters": [
         {
@@ -12625,7 +12880,7 @@
           "type": "string",
           "required": false,
           "description": "任务编码",
-          "example": "cron:file-access-flush"
+          "example": "report:preview"
         },
         {
           "name": "kind",
@@ -12633,7 +12888,7 @@
           "type": "integer",
           "required": false,
           "description": "任务类型，1=异步，2=定时",
-          "example": 2
+          "example": 1
         },
         {
           "name": "source",
@@ -12641,7 +12896,7 @@
           "type": "integer",
           "required": false,
           "description": "任务来源，1=队列，2=定时调度，3=手动触发",
-          "example": 3
+          "example": 1
         },
         {
           "name": "status",
@@ -12695,15 +12950,21 @@
           "data": [
             {
               "id": 42,
-              "task_code": "cron:file-access-flush",
-              "kind": 2,
-              "source": 3,
+              "task_code": "report:preview",
+              "kind": 1,
+              "source": 1,
+              "source_id": "managed:ac49c8d6-cfd2-4377-a8af-485e7be70e95",
+              "queue": "default",
               "status": 3,
               "detail_record_mode": 3,
-              "started_at": "2026-09-16 10:20:30",
-              "finished_at": "2026-09-16 10:20:31",
-              "cancel_requested_at": null,
-              "duration_ms": 862
+              "can_cancel": false,
+              "cancel_block_reason": "任务已完成或状态已变化，无法取消",
+              "dispatch_status": "sent",
+              "cancel_sync_status": "pending",
+              "started_at": "2026-09-06 10:20:30",
+              "finished_at": "2026-09-06 10:20:35",
+              "cancel_requested_at": "2026-09-06 10:20:34",
+              "duration_ms": 5000
             }
           ]
         },
@@ -12717,7 +12978,7 @@
       "method": "GET",
       "path": "/admin/v1/task/run/stats",
       "title": "任务执行统计",
-      "description": "",
+      "description": "查询执行记录时保留筛选条件，传 time_basis=detail_time_basis（2=结束时间），将 detail_start_at 和 detail_end_at 传给 start_time 和 end_time。边界均为空时无可下钻的统计窗口。",
       "auth": "接口权限",
       "parameters": [
         {
@@ -12795,7 +13056,7 @@
       "method": "GET",
       "path": "/admin/v1/task/run/stats/trend",
       "title": "任务执行统计趋势",
-      "description": "",
+      "description": "window_start 为统计窗口起点。window_size 为 1 时按小时，超过 24 小时的范围按天汇总，值为 2。",
       "auth": "接口权限",
       "parameters": [
         {
@@ -12813,6 +13074,14 @@
           "required": false,
           "description": "任务类型，1=异步，2=定时",
           "example": 2
+        },
+        {
+          "name": "source",
+          "location": "Query",
+          "type": "integer",
+          "required": false,
+          "description": "任务来源，1=队列，2=定时调度，3=手动触发",
+          "example": 3
         },
         {
           "name": "start_time",
@@ -12837,14 +13106,30 @@
         "data": {
           "result": [
             {
-              "date": "2026-09-15",
-              "success": 18,
-              "failed": 1
+              "window_start": "2026-09-01 00:00:00",
+              "window_size": 2,
+              "total_count": 50,
+              "success_count": 48,
+              "failed_count": 1,
+              "canceled_count": 1,
+              "timeout_count": 0,
+              "interrupted_count": 0,
+              "sampled_success_count": 41,
+              "duration_total_ms": 2600,
+              "duration_max_ms": 92
             },
             {
-              "date": "2026-09-16",
-              "success": 21,
-              "failed": 0
+              "window_start": "2026-09-02 00:00:00",
+              "window_size": 2,
+              "total_count": 70,
+              "success_count": 68,
+              "failed_count": 2,
+              "canceled_count": 0,
+              "timeout_count": 0,
+              "interrupted_count": 0,
+              "sampled_success_count": 60,
+              "duration_total_ms": 3800,
+              "duration_max_ms": 130
             }
           ]
         },
@@ -12858,7 +13143,7 @@
       "method": "GET",
       "path": "/admin/v1/task/run/detail",
       "title": "任务执行记录详情",
-      "description": "",
+      "description": "status 表示执行结果。can_cancel 表示任务中心可否申请取消或重发信号，操作还需 task:cancel 权限。受限原因见 cancel_block_reason。dispatch_status 表示队列投递，pending=待投递，sent=已入队，failed=投递未确认（已耗尽自动尝试次数），stopped=已停止投递。cancel_sync_status 表示取消结果通知，pending=待同步，sent=已同步，failed=同步失败。无对应投递记录时省略该状态。示例中的任务在协作取消期间先执行成功，最终结果仍待通知。",
       "auth": "接口权限",
       "parameters": [
         {
@@ -12866,8 +13151,8 @@
           "location": "Query",
           "type": "integer",
           "required": true,
-          "description": "资源 ID",
-          "example": 1
+          "description": "任务运行 ID",
+          "example": 42
         }
       ],
       "responseExample": {
@@ -12875,15 +13160,21 @@
         "msg": "OK",
         "data": {
           "id": 42,
-          "task_code": "cron:file-access-flush",
-          "kind": 2,
-          "source": 3,
+          "task_code": "report:preview",
+          "kind": 1,
+          "source": 1,
+          "source_id": "managed:ac49c8d6-cfd2-4377-a8af-485e7be70e95",
+          "queue": "default",
           "status": 3,
           "detail_record_mode": 3,
-          "started_at": "2026-09-16 10:20:30",
-          "finished_at": "2026-09-16 10:20:31",
-          "cancel_requested_at": null,
-          "duration_ms": 862
+          "can_cancel": false,
+          "cancel_block_reason": "任务已完成或状态已变化，无法取消",
+          "dispatch_status": "sent",
+          "cancel_sync_status": "pending",
+          "started_at": "2026-09-06 10:20:30",
+          "finished_at": "2026-09-06 10:20:35",
+          "cancel_requested_at": "2026-09-06 10:20:34",
+          "duration_ms": 5000
         },
         "cost": "2.31ms",
         "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
@@ -12917,14 +13208,21 @@
               "run_id": 42,
               "event_type": 2,
               "message": "任务开始执行",
-              "created_at": "2026-09-16 10:20:30"
+              "created_at": "2026-09-06 10:20:30"
             },
             {
               "id": 2,
               "run_id": 42,
               "event_type": 9,
               "message": "任务取消请求",
-              "created_at": "2026-09-16 10:20:34"
+              "created_at": "2026-09-06 10:20:34"
+            },
+            {
+              "id": 3,
+              "run_id": 42,
+              "event_type": 3,
+              "message": "任务执行成功",
+              "created_at": "2026-09-06 10:20:35"
             }
           ]
         },
@@ -12983,7 +13281,7 @@
           "location": "Body",
           "type": "integer",
           "required": true,
-          "description": "任务运行 ID。排队任务删除成功后返回状态 5。正在执行且等待 Worker 确认时返回状态 9，可再次发送取消信号；已结束时返回实际终态",
+          "description": "异步任务运行 ID。需 task:cancel 权限且任务允许从任务中心取消。待执行或等待重试时取消生效返回状态 5。等待 Worker 确认时返回状态 9，可重发取消信号。协作取消期间若任务先结束，以实际终态为准",
           "example": 42
         },
         {
@@ -12991,7 +13289,7 @@
           "location": "Body",
           "type": "string",
           "required": false,
-          "description": "取消原因；重发时沿用首次申请原因",
+          "description": "取消原因。重发时沿用首次申请人和原因",
           "example": "任务已不再需要"
         }
       ],
@@ -13004,7 +13302,7 @@
         "msg": "OK",
         "data": {
           "run_id": 42,
-          "task_id": "export:request-log:42",
+          "task_id": "managed:ac49c8d6-cfd2-4377-a8af-485e7be70e95",
           "status": 9,
           "canceled_by": 1,
           "canceled_by_account": "admin",

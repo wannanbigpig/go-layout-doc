@@ -8,74 +8,49 @@
           <b>API</b>
         </a>
         <div class="api-header-actions">
-          <button
-            type="button"
-            class="theme-toggle-btn"
-            :aria-label="theme === 'dark' ? '切换为浅色模式' : '切换为暗色模式'"
-            @click="handleThemeToggle"
-          >
-            <svg v-if="theme === 'dark'" viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="12" cy="12" r="5" fill="none" stroke="currentColor" stroke-width="2" />
-              <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-            </svg>
-            <svg v-else viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
-          </button>
           <a href="/">官网首页</a>
           <a href="/docs/">文档</a>
-          <a href="https://github.com/wannanbigpig/gin-layout" target="_blank" rel="noreferrer" class="github-nav-link">
+          <a href="https://github.com/wannanbigpig/gin-layout" target="_blank" rel="noreferrer" class="github-nav-link" aria-label="GitHub">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.69c-2.78.6-3.37-1.18-3.37-1.18-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.9 1.53 2.35 1.09 2.92.83.09-.65.35-1.09.64-1.34-2.22-.25-4.56-1.11-4.56-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.64 0 0 .84-.27 2.75 1.02A9.6 9.6 0 0 1 12 6.8a9.6 9.6 0 0 1 2.5.34c1.91-1.29 2.75-1.02 2.75-1.02.55 1.37.2 2.39.1 2.64.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85v2.75c0 .27.18.58.69.48A10 10 0 0 0 12 2Z" /></svg>
             <span>GitHub</span>
           </a>
+          <ThemeToggle :theme="theme" @click="handleThemeToggle" />
         </div>
       </div>
     </header>
 
     <main class="api-main-content">
       <div class="api-container">
+        <section v-if="documentation && !referenceView" class="api-heading">
+          <h1>API 目录</h1>
+          <div class="api-stats">
+            <span><strong>{{ apiCatalog.length }}</strong> 个接口</span>
+            <span><strong>{{ documentation.apiGroups.length - 1 }}</strong> 个业务分组</span>
+            <span><strong>100%</strong> 示例覆盖</span>
+          </div>
+          <button
+            type="button"
+            class="conventions-toggle-btn"
+            aria-controls="api-conventions"
+            :aria-expanded="showConventions"
+            @click="showConventions = !showConventions"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/>
+            </svg>
+            公共调用约定
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 8 5 5 5-5"/></svg>
+          </button>
+        </section>
+
         <ApiVersionInfo :source="versionSource" :selected="selectedVersion" :versions="availableVersions" :loading="versionLoading" :error="versionError" :discovery-error="discoveryError" :missing-snapshot="missingSnapshot" :frontend-status="frontendStatus" :current-tag="currentSource.tag" :current-state="currentSource.state" :href="apiVersions.referenceHref" @change="changeVersion" @refresh="apiVersions.refresh(true)" @reference="apiVersions.openReference" />
         <ApiReference :frontend-status="frontendStatus" v-if="documentation && referenceView" :view="referenceView" :documentation="documentation" :source="versionSource" :back-href="apiVersions.referenceHref('')" @close="apiVersions.openReference('')" />
         <template v-if="documentation && !referenceView">
-        <!-- 页面 Hero 标头 -->
-        <section class="api-hero-head">
-          <div class="hero-head-text">
-            <span class="eyebrow">DECLARATIVE ROUTE CATALOG</span>
-            <h1>完整 API 目录</h1>
-            <p>全站共 {{ apiCatalog.length }} 个路由端点，方法、路径和安全策略与后端 OpenAPI 同步校验。支持接口检索、安全策略查阅与请求示例。</p>
-          </div>
-          <div class="api-stats-strip">
-            <div class="stat-pill">
-              <strong>{{ apiCatalog.length }}</strong>
-              <span>端点总数</span>
-            </div>
-            <div class="stat-pill">
-              <strong>{{ apiGroups.length - 1 }}</strong>
-              <span>业务分组</span>
-            </div>
-            <div class="stat-pill">
-              <strong>100%</strong>
-              <span>示例覆盖</span>
-            </div>
-          </div>
-        </section>
-
-        <!-- 公共调用约定折叠/快捷展示 -->
-        <section class="api-conventions-section">
-          <div class="conventions-bar" @click="showConventions = !showConventions">
-            <div class="conventions-bar-left">
-              <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 6v4m0 4h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-              <span>查看公共调用约定（Token 凭证、统一响应结构、HTTP 状态码与分页规范）</span>
-            </div>
-            <button type="button" class="conventions-toggle-btn" :aria-expanded="showConventions">
-              {{ showConventions ? '收起约定' : '展开约定' }}
-            </button>
-          </div>
-
-          <div v-show="showConventions" class="conventions-content">
+          <section v-show="showConventions" id="api-conventions" class="conventions-content">
+            <p>接口方法、路径和安全策略与后端 OpenAPI 同步校验。下方可按名称、路径或描述检索接口，查阅认证策略与请求示例。</p>
             <div class="conventions-grid">
               <article class="convention-card">
-                <div class="convention-title"><span>01</span><div><h4>Token 与凭证策略</h4><p>普通登录态与权限接口共用 Bearer Token</p></div></div>
+                <div class="convention-title"><span>01</span><div><h2>Token 与凭证策略</h2><p>普通登录态与权限接口共用 Bearer Token</p></div></div>
                 <div class="convention-code">
                   <code>Authorization: Bearer &lt;access_token&gt;</code>
                   <button type="button" @click="copyText(authHeaderExample, 'auth-header')">{{ copiedKey === 'auth-header' ? '已复制' : '复制' }}</button>
@@ -90,16 +65,16 @@
               </article>
 
               <article class="convention-card">
-                <div class="convention-title"><span>02</span><div><h4>统一响应规范</h4><p><code>code=0</code> 恒对应业务成功且 HTTP 状态为 200</p></div></div>
+                <div class="convention-title"><span>02</span><div><h2>统一响应规范</h2><p><code>code=0</code> 恒对应业务成功且 HTTP 状态为 200</p></div></div>
                 <div class="convention-json">
-                  <div><span>SUCCESS RESPONSE</span><button type="button" @click="copyText(commonSuccessExample, 'common-response')">{{ copiedKey === 'common-response' ? '已复制' : '复制' }}</button></div>
+                  <div><span>成功响应示例</span><button type="button" @click="copyText(commonSuccessExample, 'common-response')">{{ copiedKey === 'common-response' ? '已复制' : '复制' }}</button></div>
                   <pre><code>{{ commonSuccessExample }}</code></pre>
                 </div>
                 <p class="convention-note">无返回数据时 data 为 <code>{}</code>；数组或标量自动包装为 <code>data.result</code>；<code>request_id</code> 全链路打通日志跟踪。</p>
               </article>
 
               <article class="convention-card">
-                <div class="convention-title"><span>03</span><div><h4>分页与状态约定</h4><p>分页数据标准规范与主流异常状态</p></div></div>
+                <div class="convention-title"><span>03</span><div><h2>分页与状态约定</h2><p>分页数据标准规范与主流异常状态</p></div></div>
                 <div class="pagination-contract"><code>total</code><code>per_page</code><code>current_page</code><code>last_page</code><code>data[]</code></div>
                 <div class="status-list">
                   <div><b>400</b><span>参数校验失败、业务前置条件冲突</span></div>
@@ -111,20 +86,21 @@
                 <p class="convention-note">失败时始终 <code>code != 0</code>，客户端请优先读取 <code>code</code> 与 <code>msg</code> 做统一错误捕获。</p>
               </article>
             </div>
-          </div>
-        </section>
+          </section>
 
-        <!-- API 核心工作台 -->
-        <section class="api-workbench">
-          <!-- 顶部检索与过滤栏 -->
-          <div class="api-toolbar">
-            <div class="api-search-box">
-              <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" /><path d="m13 13 4 4" /></svg>
-              <input v-model="apiQuery" type="search" placeholder="搜索接口路径、中文名称或描述 (按 / 聚焦)" aria-label="搜索接口" />
-              <kbd>/</kbd>
-            </div>
+          <section class="api-workbench">
+            <div class="api-toolbar">
+              <div class="api-search-box">
+                <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" /><path d="m13 13 4 4" /></svg>
+                <input v-model="apiQuery" type="search" placeholder="搜索接口名称、路径或描述" aria-label="搜索接口" aria-keyshortcuts="/" />
+                <kbd aria-hidden="true">/</kbd>
+              </div>
 
-            <div class="toolbar-filters">
+              <select v-model="apiGroup" class="group-select" aria-label="业务分组">
+                <option v-for="group in documentation.apiGroups" :key="group" :value="group">
+                  {{ group === '全部' ? '全部分组' : group }} ({{ groupCounts[group] || 0 }})
+                </option>
+              </select>
               <div class="method-filters" role="group" aria-label="按 HTTP 方法筛选">
                 <button
                   v-for="method in ['ALL', 'GET', 'POST', 'PUT', 'DELETE']"
@@ -134,150 +110,139 @@
                   type="button"
                   @click="apiMethod = method"
                 >
-                  {{ method }}
+                  {{ method === 'ALL' ? '全部' : method }}
                 </button>
               </div>
 
-              <div class="api-result-badge">{{ filteredApis.length }} 个接口匹配</div>
+              <span class="api-result-badge" role="status">匹配 <strong>{{ filteredApis.length }}</strong> 个接口</span>
             </div>
-          </div>
 
-          <!-- 分组标签栏 -->
-          <div class="api-groups-bar" role="group" aria-label="业务分组">
-            <button
-              v-for="group in apiGroups"
-              :key="group"
-              :class="{ active: apiGroup === group }"
-              type="button"
-              :aria-pressed="apiGroup === group"
-              @click="apiGroup = group"
-            >
-              {{ group }}
-            </button>
-          </div>
+            <div class="api-panes" :class="{ empty: !activeEndpoint }">
+              <div class="api-groups-bar" role="group" aria-label="业务分组">
+                <h2>业务分组</h2>
+                <button
+                  v-for="group in documentation.apiGroups"
+                  :key="group"
+                  :class="{ active: apiGroup === group }"
+                  type="button"
+                  :aria-pressed="apiGroup === group"
+                  @click="apiGroup = group"
+                >
+                  {{ group }}
+                  <span>{{ groupCounts[group] || 0 }}</span>
+                </button>
+              </div>
 
-          <!-- 双栏主体：左侧列表 + 右侧详情 -->
-          <div class="api-panes">
-            <!-- 左侧列表 -->
-            <div class="api-list-pane" aria-label="接口列表">
-              <button
-                v-for="endpoint in filteredApis"
-                :key="`${endpoint.method}-${endpoint.path}`"
-                :class="['api-row', { active: activeEndpoint === endpoint }]"
-                type="button"
-                @click="selectEndpoint(endpoint)"
-              >
-                <span :class="['method-tag', `method-${endpoint.method.toLowerCase()}`]">{{ endpoint.method }}</span>
-                <div class="api-row-text">
-                  <code>{{ endpoint.path }}</code>
+              <div ref="listPane" class="api-list-pane" role="group" aria-label="接口列表">
+                <button
+                  v-for="endpoint in filteredApis"
+                  :key="`${endpoint.method}-${endpoint.path}`"
+                  :class="['api-row', { active: activeEndpoint === endpoint }]"
+                  type="button"
+                  :aria-pressed="activeEndpoint === endpoint"
+                  @click="selectEndpoint(endpoint)"
+                >
+                  <span :class="['method-tag', `method-${endpoint.method.toLowerCase()}`]">{{ endpoint.method }}</span>
                   <span class="api-title">{{ endpoint.title }}</span>
+                  <span class="auth-mini-badge">{{ endpoint.auth }}</span>
+                  <code>{{ endpoint.path }}</code>
+                </button>
+                <div v-if="filteredApis.length === 0" class="api-empty-state">
+                  <p>未找到符合条件的接口</p>
+                  <button type="button" class="action-btn" @click="resetFilters">清空搜索和筛选</button>
                 </div>
-                <span class="auth-mini-badge" :title="endpoint.auth">{{ endpoint.auth }}</span>
-              </button>
-              <div v-if="filteredApis.length === 0" class="api-empty-state">
-                <p>未找到符合条件的接口</p>
-                <small>请尝试调整搜索关键词或重置方法/分组筛选条件</small>
+              </div>
+
+              <div v-if="activeEndpoint" ref="detailPane" class="api-detail-pane" role="region" aria-label="接口详情" tabindex="0">
+                <article class="api-detail-card">
+                  <div class="detail-header">
+                    <div>
+                      <span>{{ activeEndpoint.group }}</span>
+                      <h2>{{ activeEndpoint.title }}</h2>
+                    </div>
+                    <button type="button" class="action-btn" @click="copyText(activeEndpoint.path, 'api-path')">
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <rect x="9" y="9" width="12" height="12" rx="2"/>
+                        <path d="M15 6V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h1"/>
+                      </svg>
+                      {{ copiedKey === 'api-path' ? '已复制路径' : '复制接口路径' }}
+                    </button>
+                  </div>
+
+                  <div class="detail-title-line">
+                    <span :class="['method-tag', `method-${activeEndpoint.method.toLowerCase()}`]">{{ activeEndpoint.method }}</span>
+                    <code>{{ activeEndpoint.path }}</code>
+                  </div>
+                  <p class="detail-desc">{{ activeEndpoint.description || '该接口遵循系统统一响应格式，由对应业务控制器处理参数校验并调用服务层。' }}</p>
+
+                  <div class="auth-info-card">
+                    <span>认证策略</span>
+                    <b>{{ activeEndpoint.auth }}</b>
+                    <p>{{ documentation.authDescription[activeEndpoint.auth] }}</p>
+                  </div>
+
+                  <!-- 请求参数表格 -->
+                  <section class="params-block">
+                    <div class="block-title">
+                      <h3>请求参数</h3>
+                      <span class="count-tag">{{ activeEndpoint.parameters.length ? `${activeEndpoint.parameters.length} 个参数` : '无参数' }}</span>
+                    </div>
+
+                    <div v-if="activeEndpoint.parameters.length" class="table-responsive">
+                      <table class="params-table">
+                        <thead>
+                          <tr>
+                            <th>参数名称</th>
+                            <th>位置</th>
+                            <th>类型</th>
+                            <th>必填</th>
+                            <th>说明与示例</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr v-for="item in activeEndpoint.parameters" :key="`${item.location}-${item.name}`">
+                            <td><code>{{ item.name }}</code></td>
+                            <td><span class="loc-pill">{{ item.location }}</span></td>
+                            <td><span class="type-text">{{ item.type }}</span></td>
+                            <td><span :class="['req-badge', { required: item.required }]">{{ item.required ? '必填' : '可选' }}</span></td>
+                            <td class="desc-cell">
+                              <p>{{ item.description }}</p>
+                              <code v-if="item.example !== undefined" class="example-code">{{ item.location === 'Query' ? queryExample(item) : formatParameterExample(item.example) }}</code>
+                            </td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                    <div v-else class="params-none">
+                      该接口无需携带特定业务参数；凭证等通用标头按上方认证策略规则传递。
+                    </div>
+                  </section>
+
+                  <!-- 请求示例 -->
+                  <section class="code-block-section">
+                    <div class="code-block-header">
+                      <span>{{ isWebSocket ? 'WebSocket 浏览器连接示例' : 'cURL 请求示例' }}</span>
+                      <button type="button" class="action-btn" @click="copyText(requestExample, 'request')">
+                        {{ copiedKey === 'request' ? '已复制' : '复制代码' }}
+                      </button>
+                    </div>
+                    <pre><code>{{ requestExample }}</code></pre>
+                  </section>
+
+                  <!-- 成功响应示例 -->
+                  <section class="code-block-section">
+                    <div class="code-block-header">
+                      <span>成功响应示例</span>
+                      <button type="button" class="action-btn" @click="copyText(responseExampleText, 'response')">
+                        {{ copiedKey === 'response' ? '已复制' : '复制响应' }}
+                      </button>
+                    </div>
+                    <pre><code>{{ responseExampleText }}</code></pre>
+                  </section>
+                </article>
               </div>
             </div>
-
-            <!-- 右侧详情卡片 -->
-            <div class="api-detail-pane">
-              <article v-if="activeEndpoint" class="api-detail-card">
-                <!-- 头部元信息 -->
-                <div class="detail-header">
-                  <div class="detail-group-crumb">
-                    <span>{{ activeEndpoint.group }}</span>
-                    <i>/</i>
-                    <span>{{ activeEndpoint.title }}</span>
-                  </div>
-                  <button type="button" class="action-btn" @click="copyText(activeEndpoint.path, 'api-path')">
-                    {{ copiedKey === 'api-path' ? '已复制路径' : '复制接口路径' }}
-                  </button>
-                </div>
-
-                <!-- 路径大字 -->
-                <div class="detail-title-line">
-                  <span :class="['method-tag', `method-${activeEndpoint.method.toLowerCase()}`]">{{ activeEndpoint.method }}</span>
-                  <code>{{ activeEndpoint.path }}</code>
-                </div>
-
-                <!-- 描述 -->
-                <div class="detail-desc">
-                  <h3>{{ activeEndpoint.title }}</h3>
-                  <p>{{ activeEndpoint.description || '该接口遵循系统统一响应格式，由对应业务控制器处理参数校验并调用服务层。' }}</p>
-                </div>
-
-                <!-- 鉴权卡片 -->
-                <div class="auth-info-card">
-                  <span class="auth-label">SECURITY POLICY</span>
-                  <div class="auth-body">
-                    <b>{{ activeEndpoint.auth }}</b>
-                    <p>{{ authDescription[activeEndpoint.auth] }}</p>
-                  </div>
-                </div>
-
-                <!-- 请求参数表格 -->
-                <section class="params-block">
-                  <div class="block-title">
-                    <h4>请求参数</h4>
-                    <span class="count-tag">{{ activeEndpoint.parameters.length ? `${activeEndpoint.parameters.length} 个参数` : '无参数' }}</span>
-                  </div>
-
-                  <div v-if="activeEndpoint.parameters.length" class="table-responsive">
-                    <table class="params-table">
-                      <thead>
-                        <tr>
-                          <th>参数名称</th>
-                          <th>位置</th>
-                          <th>类型</th>
-                          <th>必填</th>
-                          <th>说明与示例</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        <tr v-for="item in activeEndpoint.parameters" :key="`${item.location}-${item.name}`">
-                          <td><code>{{ item.name }}</code></td>
-                          <td><span class="loc-pill">{{ item.location }}</span></td>
-                          <td><span class="type-text">{{ item.type }}</span></td>
-                          <td><span :class="['req-badge', { required: item.required }]">{{ item.required ? '必填' : '可选' }}</span></td>
-                          <td class="desc-cell">
-                            <p>{{ item.description }}</p>
-                            <code v-if="item.example !== undefined" class="example-code">{{ item.location === 'Query' ? queryExample(item) : formatParameterExample(item.example) }}</code>
-                          </td>
-                        </tr>
-                      </tbody>
-                    </table>
-                  </div>
-                  <div v-else class="params-none">
-                    该接口无需携带特定业务参数；凭证等通用标头按上方认证策略规则传递。
-                  </div>
-                </section>
-
-                <!-- 请求示例 -->
-                <section class="code-block-section">
-                  <div class="code-block-header">
-                    <span>{{ isWebSocket ? 'WebSocket 浏览器连接示例' : 'cURL 请求示例' }}</span>
-                    <button type="button" class="action-btn" @click="copyText(requestExample, 'request')">
-                      {{ copiedKey === 'request' ? '已复制' : '复制代码' }}
-                    </button>
-                  </div>
-                  <pre><code>{{ requestExample }}</code></pre>
-                </section>
-
-                <!-- 成功响应示例 -->
-                <section class="code-block-section">
-                  <div class="code-block-header">
-                    <span>成功响应示例</span>
-                    <button type="button" class="action-btn" @click="copyText(responseExampleText, 'response')">
-                      {{ copiedKey === 'response' ? '已复制' : '复制响应' }}
-                    </button>
-                  </div>
-                  <pre><code>{{ responseExampleText }}</code></pre>
-                </section>
-              </article>
-            </div>
-          </div>
-        </section>
+          </section>
         </template>
       </div>
     </main>
@@ -308,6 +273,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import currentSource from './data/api-source.json'
 import { useAPIVersions } from './api-versions.js'
 import { queryExample, queryPairs } from './api-documentation.js'
+import ThemeToggle from './components/ThemeToggle.vue'
 import { useSiteTheme } from './theme.js'
 
 import ApiVersionInfo from './ApiVersionInfo.vue'
@@ -316,8 +282,6 @@ import ApiReference from './ApiReference.vue'
 const apiVersions = useAPIVersions()
 const { source: versionSource, selected: selectedVersion, versions: availableVersions, loading: versionLoading, error: versionError, discoveryError, missingSnapshot, frontendStatus, documentation, view: referenceView } = apiVersions
 const apiCatalog = computed(() => documentation.value?.apiCatalog || [])
-const apiGroups = computed(() => documentation.value?.apiGroups || [])
-const authDescription = computed(() => documentation.value?.authDescription || {})
 let refreshTimer
 function changeVersion(tag) { apiGroup.value = '全部'; selectedApiKey.value = ''; apiVersions.choose(tag) }
 function refreshVisible() { if (document.visibilityState === 'visible') apiVersions.refresh() }
@@ -359,19 +323,52 @@ const commonSuccessExample = `{
   "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
 }`
 
-const filteredApis = computed(() => {
+const matchingApis = computed(() => {
   const keyword = apiQuery.value.trim().toLowerCase()
   return apiCatalog.value.filter((endpoint) => {
-    const matchGroup = apiGroup.value === '全部' || endpoint.group === apiGroup.value
     const matchMethod = apiMethod.value === 'ALL' || endpoint.method === apiMethod.value
     const matchKeyword = !keyword || `${endpoint.path} ${endpoint.title} ${endpoint.group} ${endpoint.description || ''}`.toLowerCase().includes(keyword)
-    return matchGroup && matchMethod && matchKeyword
+    return matchMethod && matchKeyword
   })
 })
+
+const groupCounts = computed(() => {
+  const counts = { 全部: matchingApis.value.length }
+  for (const { group } of matchingApis.value) counts[group] = (counts[group] || 0) + 1
+  return counts
+})
+const filteredApis = computed(() => apiGroup.value === '全部'
+  ? matchingApis.value
+  : matchingApis.value.filter((endpoint) => endpoint.group === apiGroup.value))
 
 const activeEndpoint = computed(() => {
   return filteredApis.value.find((ep) => `${ep.method}-${ep.path}` === selectedApiKey.value) || filteredApis.value[0]
 })
+
+const listPane = ref(null)
+const detailPane = ref(null)
+
+// 默认接口和筛选后的选中项不一定在列表首屏，只滚动列表内部。
+function revealSelectedRow() {
+  const list = listPane.value
+  const selected = list?.querySelector('.api-row.active')
+  if (!selected) return
+  const top = selected.offsetTop
+  if (top < list.scrollTop || top + selected.offsetHeight > list.scrollTop + list.clientHeight) {
+    list.scrollTop = top
+  }
+}
+watch([listPane, filteredApis, selectedApiKey], revealSelectedRow, { flush: 'post' })
+
+watch(activeEndpoint, () => {
+  if (detailPane.value) detailPane.value.scrollTop = 0
+})
+
+function resetFilters() {
+  apiQuery.value = ''
+  apiMethod.value = 'ALL'
+  apiGroup.value = '全部'
+}
 
 function selectEndpoint(endpoint) {
   selectedApiKey.value = `${endpoint.method}-${endpoint.path}`
@@ -443,11 +440,20 @@ function handleGlobalKeydown(e) {
 }
 
 onMounted(() => {
+  window.addEventListener('resize', revealSelectedRow)
   window.addEventListener('keydown', handleGlobalKeydown)
   window.addEventListener('popstate', apiVersions.handleHistory)
   document.addEventListener('visibilitychange', refreshVisible)
   refreshTimer = window.setInterval(refreshVisible, apiVersions.refreshInterval)
   apiVersions.refresh()
 })
-onUnmounted(() => { apiVersions.dispose(); window.clearTimeout(copyTimer); window.clearInterval(refreshTimer); window.removeEventListener('keydown', handleGlobalKeydown); window.removeEventListener('popstate', apiVersions.handleHistory); document.removeEventListener('visibilitychange', refreshVisible) })
+onUnmounted(() => {
+  apiVersions.dispose()
+  window.clearTimeout(copyTimer)
+  window.clearInterval(refreshTimer)
+  window.removeEventListener('resize', revealSelectedRow)
+  window.removeEventListener('keydown', handleGlobalKeydown)
+  window.removeEventListener('popstate', apiVersions.handleHistory)
+  document.removeEventListener('visibilitychange', refreshVisible)
+})
 </script>

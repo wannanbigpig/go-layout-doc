@@ -6,7 +6,8 @@ export function useSiteTheme() {
   const systemTheme = window.matchMedia('(prefers-color-scheme: dark)')
   let savedTheme
   try {
-    savedTheme = window.localStorage.getItem(THEME_KEY)
+    const value = window.localStorage.getItem(THEME_KEY)
+    if (value === 'light' || value === 'dark') savedTheme = value
   } catch {
     // 浏览器禁用本地存储时，初始主题跟随系统。
   }
@@ -19,7 +20,7 @@ export function useSiteTheme() {
   }
 
   function handleSystemThemeChange(event) {
-    if (savedTheme === 'dark' || savedTheme === 'light') return
+    if (savedTheme) return
     theme.value = event.matches ? 'dark' : 'light'
     applyTheme()
   }
@@ -36,9 +37,7 @@ export function useSiteTheme() {
   }
 
   onMounted(() => {
-    theme.value = savedTheme === 'light' || savedTheme === 'dark'
-      ? savedTheme
-      : systemTheme.matches ? 'dark' : 'light'
+    theme.value = savedTheme || (systemTheme.matches ? 'dark' : 'light')
     applyTheme()
     systemTheme.addEventListener('change', handleSystemThemeChange)
   })

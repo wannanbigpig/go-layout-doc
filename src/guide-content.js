@@ -14,14 +14,12 @@ export function resolveGuide(location) {
 export function guideHref(href, files) {
   if (/^[a-z][a-z\d+.-]*:/i.test(href) || href.startsWith('//')) return href
   const url = new URL(href, 'https://docs.invalid/docs/')
-  let guide = href.startsWith('?guide=') ? url.searchParams.get('guide') : null
-  if (!guide) {
-    const filename = url.pathname.split('/').pop()
-    guide = Object.keys(files).find((id) => files[id] === filename)
-    if (guide) url.searchParams.set('guide', guide)
+  if (href.startsWith('?guide=')) {
+    return Object.hasOwn(files, url.searchParams.get('guide')) ? url.search + url.hash : href
   }
-  if (!guide || !Object.hasOwn(files, guide)) return href
-  if (href.startsWith('?guide=')) return url.search + url.hash
+  const filename = url.pathname.split('/').pop()
+  const guide = Object.keys(files).find((id) => files[id] === filename)
+  if (!guide) return href
   url.searchParams.delete('guide')
   return guidePath(guide) + url.search + url.hash
 }
@@ -56,7 +54,6 @@ export function useGuideContent(loaders, applyContent) {
 
   function dispose() {
     disposed = true
-    requestId++
   }
 
   return { loading, error, load, dispose }

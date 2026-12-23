@@ -6,8 +6,10 @@ export function searchGuides(guides, contents, query) {
   return guides.flatMap((guide) => {
     const markdown = contents[guide.id] || ''
     const index = markdown.toLowerCase().indexOf(keyword)
-    const metadata = `${guide.title} ${guide.shortTitle} ${guide.category}`.toLowerCase()
-    if (index < 0 && !metadata.includes(keyword)) return []
+    if (index < 0) {
+      const metadata = `${guide.title} ${guide.shortTitle} ${guide.category}`.toLowerCase()
+      return metadata.includes(keyword) ? [{ ...guide, snippet: guide.shortTitle, hash: '' }] : []
+    }
     let headingCount = 0
     let fence = ''
     for (const line of markdown.matchAll(/^(`{3,}|~{3,}).*$|^#{2,3}\s+.+$/gm)) {
@@ -20,10 +22,8 @@ export function searchGuides(guides, contents, query) {
     const lineStart = markdown.lastIndexOf('\n', index) + 1
     const lineEnd = markdown.indexOf('\n', index)
     const start = Math.max(lineStart, index - 35)
-    const snippet = index >= 0
-      ? (start > lineStart ? '…' : '') + markdown.slice(start, Math.min(lineEnd < 0 ? markdown.length : lineEnd, index + keyword.length + 90))
-        .replace(/\*\*|`{1,3}|^#{1,6}\s+|^[-*>]\s+/gm, '').replace(/\s*\|\s*/g, ' · ').replace(/\s+/g, ' ').trim()
-      : guide.shortTitle
+    const snippet = (start > lineStart ? '…' : '') + markdown.slice(start, Math.min(lineEnd < 0 ? markdown.length : lineEnd, index + keyword.length + 90))
+      .replace(/\*\*|`{1,3}|^#{1,6}\s+|^[-*>]\s+/gm, '').replace(/\s*\|\s*/g, ' · ').replace(/\s+/g, ' ').trim()
     return [{ ...guide, snippet, hash: headingCount ? `#section-${headingCount}` : '' }]
   })
 }

@@ -33,38 +33,34 @@ export function useAPIVersions({ client, location = window.location, history = w
   let disposed = false
   let refreshPending = false
   let followLatest = !params.has('apiVersion') && !params.has('snapshot')
-  const view = ref(params.get('view') || '')
-  const validViews = ['openapi', 'errors', 'upgrade', 'versions']
-  if (!validViews.includes(view.value)) view.value = ''
+  const normalizeView = (name) => ['openapi', 'errors', 'upgrade', 'versions'].includes(name) ? name : ''
+  const view = ref(normalizeView(params.get('view')))
 
   function matchesSnapshot(snapshot) {
     return snapshot === null || snapshot === currentSource.snapshot
   }
 
-  function setVersionParams(url) {
+  function versionURL(name, requestedAdmin) {
+    const url = new URL(location.href)
     url.searchParams.set('apiVersion', selected.value)
     if (selected.value === 'current') url.searchParams.set('snapshot', currentSource.snapshot)
     else url.searchParams.delete('snapshot')
+    if (source.value?.frontend?.state === 'tagged') url.searchParams.set('adminVersion', source.value.frontend.tag)
+    else if (requestedAdmin) url.searchParams.set('adminVersion', requestedAdmin)
+    // 资料链接保留尚未核实的管理端版本，切换后端时显式传空串清除。
+    else if (requestedAdmin === '') url.searchParams.delete('adminVersion')
+    if (name) url.searchParams.set('view', name)
+    else url.searchParams.delete('view')
+    return url
   }
 
   function referenceHref(name) {
-    const url = new URL(location.href)
-    setVersionParams(url)
-    if (source.value?.frontend?.state === 'tagged') url.searchParams.set('adminVersion', source.value.frontend.tag)
-    if (validViews.includes(name)) url.searchParams.set('view', name)
-    else url.searchParams.delete('view')
+    const url = versionURL(normalizeView(name))
     return url.pathname + url.search
   }
 
   function updateURL(replace = false, requestedAdmin = '') {
-    const url = new URL(location.href)
-    setVersionParams(url)
-    if (source.value?.frontend?.state === 'tagged') url.searchParams.set('adminVersion', source.value.frontend.tag)
-    else if (requestedAdmin) url.searchParams.set('adminVersion', requestedAdmin)
-    else url.searchParams.delete('adminVersion')
-    if (view.value) url.searchParams.set('view', view.value)
-    else url.searchParams.delete('view')
-    history[replace ? 'replaceState' : 'pushState']({}, '', url)
+    history[replace ? 'replaceState' : 'pushState']({}, '', versionURL(view.value, requestedAdmin))
   }
 
   async function matchFrontend(tag, adminTag, request, list, update) {
@@ -85,12 +81,13 @@ export function useAPIVersions({ client, location = window.location, history = w
     }
   }
 
-  async function select(tag, { adminTag = '', snapshot = null, replace = false, update = true, automatic = false, list = frontendList } = {}) {
+  async function select(tag, { adminTag = '', snapshot = null, push = false, update = true, automatic = false, list = frontendList }) {
     const request = ++generation
     if (!automatic) {
       selected.value = tag
       source.value = null
       documentation.value = null
+      if (push) updateURL()
     }
     missingSnapshot.value = tag === 'current' && !matchesSnapshot(snapshot)
     error.value = ''
@@ -108,26 +105,25 @@ export function useAPIVersions({ client, location = window.location, history = w
         result = await client.backend(tag)
       }
       if (disposed || request !== generation) return
-      selected.value = tag
+      if (automatic) selected.value = tag
       source.value = result.source
       documentation.value = result.documentation
       loading.value = false
       refreshPending = false
-      if (update) updateURL(replace, adminTag)
+      if (update) updateURL(true, adminTag)
       if (tag !== 'current') {
         frontendStatus.value = '正在核对管理后台版本'
         await matchFrontend(tag, adminTag, request, list, update)
       }
     } catch (cause) {
       if (disposed || request !== generation) return
+      loading.value = false
       if (automatic) {
         discoveryError.value = cause.message
         refreshPending = true
       } else {
         error.value = cause.message
       }
-    } finally {
-      if (!disposed && request === generation) loading.value = false
     }
   }
 
@@ -156,13 +152,14 @@ export function useAPIVersions({ client, location = window.location, history = w
       const tag = followLatest && backend.length ? backend[0].tag : url.searchParams.get('apiVersion') || selected.value
       const adminTag = followLatest ? '' : url.searchParams.get('adminVersion') || ''
       const snapshot = tag === 'current' ? url.searchParams.get('snapshot') : null
-      if (tag === 'current' && !matchesSnapshot(snapshot)) return
+      if (!matchesSnapshot(snapshot)) return
       if (tag !== selected.value || !documentation.value || (followLatest && refreshPending)) {
-        await select(tag, { adminTag, snapshot, replace: true, automatic: followLatest, list })
+        await select(tag, { adminTag, snapshot, automatic: followLatest, list })
       } else if (tag !== 'current') {
         const { entries, message } = await list
         if (disposed || discovery !== discoveryGeneration || navigation !== generation) return
-        if (message || frontendStatus.value || (followLatest && matchedTags !== entries.map((entry) => entry.tag).join(','))) {
+        const canRematch = followLatest || (force && !adminTag && !source.value.frontend)
+        if (message || frontendStatus.value || (canRematch && matchedTags !== entries.map((entry) => entry.tag).join(','))) {
           await matchFrontend(tag, adminTag, ++generation, list, true)
         }
       }
@@ -173,12 +170,9 @@ export function useAPIVersions({ client, location = window.location, history = w
     }
   }
 
-  async function choose(tag) {
+  function choose(tag) {
     followLatest = false
-    selected.value = tag
-    source.value = null
-    updateURL()
-    await select(tag, { replace: true })
+    return select(tag, { push: true })
   }
 
   function openReference(name) {
@@ -188,14 +182,14 @@ export function useAPIVersions({ client, location = window.location, history = w
       loading.value = false
     }
     followLatest = false
-    view.value = validViews.includes(name) ? name : ''
+    view.value = normalizeView(name)
     updateURL(false, new URL(location.href).searchParams.get('adminVersion') || '')
   }
 
   async function handleHistory() {
     const url = new URL(location.href)
     followLatest = !url.searchParams.has('apiVersion') && !url.searchParams.has('snapshot')
-    view.value = validViews.includes(url.searchParams.get('view')) ? url.searchParams.get('view') : ''
+    view.value = normalizeView(url.searchParams.get('view'))
     await select(url.searchParams.get('apiVersion') || 'current', {
       adminTag: url.searchParams.get('adminVersion') || '',
       snapshot: url.searchParams.get('snapshot'),
@@ -205,7 +199,6 @@ export function useAPIVersions({ client, location = window.location, history = w
 
   function dispose() {
     disposed = true
-    generation++
   }
 
   return {

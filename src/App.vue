@@ -1,36 +1,22 @@
 <template>
-  <div ref="siteShell" class="site-shell">
-    <div class="ambient-glow-mesh" aria-hidden="true">
-      <div class="aurora-orb aurora-1"></div>
-      <div class="aurora-orb aurora-2"></div>
-      <div class="aurora-orb aurora-3"></div>
-    </div>
+  <div class="site-shell">
     <header class="site-header">
-      <div class="nav-container">
+      <div
+        class="container nav-container"
+        @keydown.esc="dismissMenu"
+        @focusout="handleNavFocusOut"
+      >
         <a class="brand" href="#top" aria-label="Gin Layout 首页" @click="closeMenu">
           <img class="brand-mark" :src="theme === 'dark' ? '/gin-layout-mark-dark.svg' : '/gin-layout-mark.svg'" alt="Gin Layout Logo" />
           <span>Gin Layout</span>
         </a>
-        <nav :class="['main-nav', { open: mobileMenuOpen }]" aria-label="主导航">
+        <nav id="main-nav" ref="mainNav" :class="['main-nav', { open: mobileMenuOpen }]" aria-label="主导航">
           <a v-for="item in navItems" :key="item.id" :href="`#${item.id}`" @click="closeMenu">{{ item.label }}</a>
-          <a href="/api/" @click="closeMenu">API 目录</a>
           <a href="/docs/" @click="closeMenu">文档</a>
+          <a href="/api/" @click="closeMenu">API 目录</a>
         </nav>
         <div class="header-actions">
-          <button
-            type="button"
-            class="theme-toggle-btn"
-            :aria-label="theme === 'dark' ? '切换为浅色模式' : '切换为暗色模式'"
-            @click="handleThemeToggle"
-          >
-            <svg v-if="theme === 'dark'" viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="12" cy="12" r="5" fill="none" stroke="currentColor" stroke-width="2" />
-              <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-            </svg>
-            <svg v-else viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
-          </button>
+          <ThemeToggle :theme="theme" @click="handleThemeToggle" />
           <a
             class="github-link"
             href="https://github.com/wannanbigpig/gin-layout"
@@ -40,123 +26,110 @@
           >
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.69c-2.78.6-3.37-1.18-3.37-1.18-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.9 1.53 2.35 1.09 2.92.83.09-.65.35-1.09.64-1.34-2.22-.25-4.56-1.11-4.56-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.64 0 0 .84-.27 2.75 1.02A9.6 9.6 0 0 1 12 6.8a9.6 9.6 0 0 1 2.5.34c1.91-1.29 2.75-1.02 2.75-1.02.55 1.37.2 2.39.1 2.64.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85v2.75c0 .27.18.58.69.48A10 10 0 0 0 12 2Z" /></svg>
             <span>GitHub</span>
-            <span class="github-stars" aria-hidden="true">
+            <span v-if="githubStars !== null" class="github-stars" aria-hidden="true">
               <svg viewBox="0 0 24 24"><path d="m12 2.8 2.83 5.74 6.33.92-4.58 4.46 1.08 6.3L12 17.25l-5.66 2.97 1.08-6.3-4.58-4.46 6.33-.92L12 2.8Z" /></svg>
               <b>{{ formatGithubStars(githubStars) }}</b>
             </span>
           </a>
           <a class="button button-small button-primary" href="https://x-l-admin.wannanbigpig.com" target="_blank" rel="noreferrer">在线演示</a>
-          <button class="menu-toggle" type="button" :aria-expanded="mobileMenuOpen" aria-label="切换导航" @click="mobileMenuOpen = !mobileMenuOpen"><span></span><span></span></button>
+          <button ref="menuToggle" class="menu-toggle" type="button" :aria-expanded="mobileMenuOpen" aria-controls="main-nav" aria-label="切换导航" @click="toggleMenu"><span></span><span></span></button>
         </div>
       </div>
     </header>
 
-    <main id="top">
+    <main id="top" @click="closeMenu">
       <section class="hero">
         <div class="container hero-layout">
-          <div class="hero-copy" data-reveal="left">
-            <div class="project-badge"><span>开源</span> Gin + Vue 3 后台管理系统</div>
-            <h1><span>开箱即用的</span><em>Go 后台基础设施</em></h1>
-            <p class="hero-lead">集成认证权限、动态菜单、文件中心、日志审计与任务调度。保留清晰的工程边界，让你从业务开发开始，而不是重复搭建后台底座。</p>
+          <div class="hero-copy">
+            <h1>Gin Layout<span>开源 Go 后台开发框架</span></h1>
+            <p class="hero-lead">基于 Gin 和 Vue 3，内置权限、文件、任务和审计模块。<span>可直接使用配套管理端，也可单独接入后端 API。</span></p>
             <div class="hero-actions">
-              <a class="button button-primary" href="#quickstart">快速开始<svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 9h11M10 5l4 4-4 4" /></svg></a>
-              <a class="button button-secondary" href="/docs/">文档</a>
-              <a class="button button-ghost" href="/api/">API 目录</a>
+              <a class="button button-primary" href="#quickstart">
+                快速开始
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h14m-6-6 6 6-6 6" /></svg>
+              </a>
+              <a class="button button-secondary" href="/docs/">
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 5C7 3 5 3 2 3v13c3 0 5 0 8 2 3-2 5-2 8-2V3c-3 0-5 0-8 2v13" /></svg>
+                阅读文档
+              </a>
             </div>
             <div class="hero-meta">
-              <span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v16M2 10h16" /></svg>MIT License</span>
-              <span>Go 1.27.2+</span><span>{{ endpointCount }} 个接口</span>
+              <span>MIT License</span>
+              <span>Go {{ minimumGoVersion }}+</span>
+              <a href="/api/">{{ endpointCount }} 个接口 ↗</a>
             </div>
           </div>
-          <div class="hero-preview" data-reveal="right">
-            <div class="browser-frame">
-              <div class="browser-bar"><i></i><i></i><i></i><span>x-l-admin.wannanbigpig.com</span></div>
-              <img src="/screenshots/x-l-admin-super-admin-home.jpg" alt="X-L-Admin 超级管理员工作台截图" fetchpriority="high" />
-            </div>
-            <div class="preview-caption"><span>真实管理端界面</span><p>个人工作台 · 权限菜单 · 操作审计</p></div>
-          </div>
+          <a class="hero-diagram" href="#architecture" aria-label="查看 service、worker 和 cron 的运行架构">
+            <ProcessStack />
+          </a>
         </div>
       </section>
 
-      <section class="stack-strip" aria-label="技术栈">
-        <div class="marquee-track">
-          <div class="marquee-group">
-            <span>Gin</span><span>GORM</span><span>Casbin</span><span>MySQL</span><span>Redis</span><span>Asynq</span><span>Vue 3</span><span>Element Plus</span><span>TypeScript</span><span>Docker</span><span>OpenAPI</span><span>JWT</span>
-          </div>
-          <div class="marquee-group" aria-hidden="true">
-            <span>Gin</span><span>GORM</span><span>Casbin</span><span>MySQL</span><span>Redis</span><span>Asynq</span><span>Vue 3</span><span>Element Plus</span><span>TypeScript</span><span>Docker</span><span>OpenAPI</span><span>JWT</span>
-          </div>
+      <section id="features" class="capabilities-section" aria-label="核心能力">
+        <div class="container capability-grid">
+          <article v-for="item in capabilities" :key="item.title" class="capability-card">
+            <svg viewBox="0 0 28 28" aria-hidden="true"><path :d="item.icon" /></svg>
+            <h2>{{ item.title }}</h2>
+            <p>{{ item.description }}</p>
+          </article>
         </div>
       </section>
 
       <section id="preview" class="section product-section">
         <div class="container">
-          <div class="section-heading centered-heading product-heading-wrap" data-reveal>
-            <div class="preview-badge-pill">
-              <span class="pulse-beacon"></span>
-              <span class="eyebrow">PRODUCT PREVIEW</span>
+          <div class="section-head">
+            <div>
+              <h2>管理端预览</h2>
+              <p>在 X-L-Admin 中查看工作台、权限配置和操作记录。</p>
             </div>
-            <h2><span class="gradient-shimmer-text">不是概念图，是已经可以使用的管理端。</span></h2>
-            <p>配套 X-L-Admin 前端直接消费 Gin Layout 的菜单、权限与业务接口，覆盖后台系统最常见的操作路径。</p>
+            <div class="frontend-actions">
+              <a href="https://github.com/wannanbigpig/go-admin-ui" target="_blank" rel="noreferrer">前端 GitHub ↗</a>
+              <a class="button button-secondary" href="https://x-l-admin.wannanbigpig.com/" target="_blank" rel="noreferrer">在线演示 ↗</a>
+            </div>
           </div>
-          <div class="product-showcase" data-reveal>
-            <div class="showcase-stage">
-              <img ref="showcaseImage" :key="activePreviewSlide.id" :class="{ 'preview-image-hidden': isPreviewHidden(activePreviewSlide.id) }" :src="activePreviewSlide.image" :alt="activePreviewSlide.alt" decoding="async" />
+          <div class="showcase-layout">
+            <figure class="product-showcase">
+              <figcaption>
+                <span aria-live="polite">X-L-Admin / {{ activePreviewSlide.label }}</span>
+                <a :href="activePreviewSlide.image" target="_blank" rel="noreferrer">查看原图 ↗</a>
+              </figcaption>
+              <img ref="showcaseImage" :key="activePreviewSlide.id" :src="activePreviewSlide.image" :alt="activePreviewSlide.alt" loading="lazy" decoding="async" />
+            </figure>
+            <div class="preview-grid" aria-label="管理端界面预览">
+              <button
+                v-for="(slide, index) in previewCards"
+                :key="index"
+                class="preview-card"
+                type="button"
+                :aria-label="`将${slide.title}展开到主视图`"
+                @click="selectPreview(index)"
+              >
+                <img :ref="(element) => setPreviewImageRef(element, index)" :src="slide.image" alt="" loading="lazy" decoding="async" />
+                <span><strong>{{ slide.title }}</strong>{{ slide.description }}</span>
+              </button>
             </div>
-            <div class="showcase-label"><span class="status-dot"></span> X-L-Admin / {{ activePreviewSlide.label }}</div>
           </div>
-          <div class="preview-grid" aria-label="管理端界面预览">
-            <button v-for="(slide, index) in previewCards" :key="`preview-slot-${index}`" class="preview-card" :data-swap-target="previewTargetIndex === index" type="button" :aria-label="`将${slide.title}展开到主视图`" data-reveal :style="{ '--reveal-order': index }" @click="selectPreview(index)">
-              <div class="preview-crop"><img :ref="(element) => setPreviewImageRef(element, index)" :class="{ 'preview-image-hidden': isPreviewHidden(slide.id) }" :src="slide.image" :alt="slide.alt" loading="lazy" decoding="async" /><span class="preview-action">点击展开</span></div>
-              <div><span>0{{ index + 1 }}</span><h3>{{ slide.title }}</h3><p>{{ slide.description }}</p></div>
-            </button>
+          <div class="frontend-project">
+            <h3>X-L-Admin-Vue3</h3>
+            <p>后端菜单驱动动态路由，支持按钮权限、登录续期、国际化和主题切换。通过 WebSocket 接收实时通知与导出进度。</p>
+            <p class="frontend-tags">Vue 3.5 · TypeScript 6 · Vite 8 · Element Plus 2.14 · Pinia 4</p>
           </div>
-          <article class="frontend-project" data-reveal>
-            <div class="frontend-project-copy">
-              <span class="eyebrow">PAIRED FRONTEND</span>
-              <div class="frontend-project-title"><img class="frontend-logo" :src="theme === 'dark' ? '/gin-layout-mark-dark.svg' : '/gin-layout-mark.svg'" alt="X-L-Admin-Vue3 Logo" /><div><h3>X-L-Admin-Vue3</h3><code>github.com/wannanbigpig/go-admin-ui</code></div></div>
-              <p>与 Gin Layout 配套的 Vue 3 管理端。基于后端菜单动态生成路由，覆盖登录与 Token 静默刷新、路由和按钮权限、文件与任务中心、操作日志以及 WebSocket 实时通知。</p>
-              <div class="frontend-tags"><span>Vue 3.5</span><span>TypeScript 6</span><span>Vite 8</span><span>Element Plus 2.14</span><span>Pinia 4</span></div>
-              <div class="frontend-actions"><a class="button button-primary" href="https://github.com/wannanbigpig/go-admin-ui" target="_blank" rel="noreferrer">前端 GitHub<svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 9h11M10 5l4 4-4 4" /></svg></a><a class="button button-secondary" href="https://x-l-admin.wannanbigpig.com/" target="_blank" rel="noreferrer">在线演示</a></div>
-            </div>
-            <div class="frontend-project-grid" aria-label="X-L-Admin 前端能力">
-              <div><b>01</b><strong>动态路由</strong><span>后端菜单驱动页面与导航</span></div>
-              <div><b>02</b><strong>权限体系</strong><span>路由、菜单与按钮级控制</span></div>
-              <div><b>03</b><strong>实时协作</strong><span>WebSocket 通知与导出联动</span></div>
-              <div><b>04</b><strong>工程底座</strong><span>Axios、i18n、主题与测试</span></div>
-            </div>
-          </article>
         </div>
       </section>
 
-      <section id="features" class="section capabilities-section">
+      <section id="architecture" class="section architecture-section">
         <div class="container">
-          <div class="section-split-head" data-reveal>
-            <div>
-              <span class="eyebrow">CORE CAPABILITIES</span>
-              <h2>后台项目需要的基础能力，已经准备好。</h2>
-              <p>不制造过度抽象，只把身份、权限、文件、任务和审计这些高频基础设施组织成可读、可扩展的工程结构。</p>
-            </div>
-            <div class="heading-stat-badge">
-              <strong>8</strong>
-              <span>项核心基础设施<br />生产级开箱底座</span>
-            </div>
-          </div>
-          <div class="capability-grid">
-            <article v-for="(item, index) in capabilities" :key="item.title" class="capability-card" data-reveal :style="{ '--reveal-order': index }">
-              <div class="capability-top"><svg viewBox="0 0 28 28" aria-hidden="true"><path :d="item.icon" /></svg><span>0{{ index + 1 }}</span></div>
-              <h3>{{ item.title }}</h3><p>{{ item.description }}</p><ul><li v-for="tag in item.tags" :key="tag">{{ tag }}</li></ul>
-            </article>
-          </div>
-
-          <!-- 动态架构图：支持进程图例交互筛选与流动光效 -->
-          <div class="backend-architecture" data-reveal>
-            <div class="architecture-header">
-              <div><span class="eyebrow">BACKEND ARCHITECTURE</span><h3>一套契约，三类进程，完整承接后台业务。</h3><p>请求链路保持职责清晰；异步消费与定时调度独立运行，数据、权限和接口文档仍由同一套工程约定串联。</p></div>
-              <div class="process-legend" aria-label="后端进程图例">
+          <div class="backend-architecture">
+            <div class="section-head">
+              <div>
+                <h2>后端架构</h2>
+                <p>HTTP 服务、异步消费和定时调度可独立运行。选择进程，查看它的执行流程。</p>
+              </div>
+              <div class="process-legend" role="group" aria-label="后端进程图例">
                 <button
                   type="button"
                   :class="['legend-filter-btn', { active: activeProcessLegend === 'service' }]"
+                  :aria-pressed="activeProcessLegend === 'service'"
                   @click="toggleProcessLegend('service')"
                 >
                   <i class="legend-service"></i>service · HTTP API
@@ -164,6 +137,7 @@
                 <button
                   type="button"
                   :class="['legend-filter-btn', { active: activeProcessLegend === 'worker' }]"
+                  :aria-pressed="activeProcessLegend === 'worker'"
                   @click="toggleProcessLegend('worker')"
                 >
                   <i class="legend-worker"></i>worker · 异步消费
@@ -171,6 +145,7 @@
                 <button
                   type="button"
                   :class="['legend-filter-btn', { active: activeProcessLegend === 'cron' }]"
+                  :aria-pressed="activeProcessLegend === 'cron'"
                   @click="toggleProcessLegend('cron')"
                 >
                   <i class="legend-cron"></i>cron · 定时调度
@@ -179,16 +154,16 @@
             </div>
             <div class="architecture-canvas">
               <section class="contract-plane" aria-label="路由契约平面">
-                <div class="architecture-index"><b>01</b><span>CONTRACT PLANE</span></div>
+                <div class="architecture-index"><b>01</b><span>路由契约</span></div>
                 <div class="contract-source"><small>DECLARATION</small><strong>AdminRouteTree()</strong><code>path · method · security · metadata</code></div>
-                <span class="architecture-connector flow-beam" aria-hidden="true">→</span>
+                <span class="architecture-connector" aria-hidden="true">→</span>
                 <div class="contract-compiler"><small>COMPILE</small><strong>Catalog</strong><code>CompileRouteTree()</code></div>
-                <span class="architecture-connector flow-beam" aria-hidden="true">→</span>
+                <span class="architecture-connector" aria-hidden="true">→</span>
                 <div class="contract-outputs"><div><b>RUNTIME</b><span>Gin Router</span></div><div><b>ACCESS</b><span>API / 权限同步</span></div><div><b>SPEC</b><span>OpenAPI</span></div><div><b>VERIFY</b><span>契约测试</span></div></div>
               </section>
 
               <section class="runtime-plane" aria-label="运行时进程">
-                <div class="architecture-index"><b>02</b><span>RUNTIME PLANE</span></div>
+                <div class="architecture-index"><b>02</b><span>进程分工</span></div>
                 <article :class="['runtime-process', 'service-process', { 'is-focused': activeProcessLegend === 'service', 'is-dimmed': activeProcessLegend && activeProcessLegend !== 'service' }]">
                   <header><div><i class="legend-service"></i><small>SERVICE PROCESS</small></div><strong>HTTP 请求主链路</strong><span>同步响应 · 端口 9001</span></header>
                   <div class="service-flow">
@@ -205,31 +180,34 @@
                 <div class="background-processes">
                   <article :class="['runtime-process', 'worker-process', { 'is-focused': activeProcessLegend === 'worker', 'is-dimmed': activeProcessLegend && activeProcessLegend !== 'worker' }]">
                     <header><div><i class="legend-worker"></i><small>WORKER PROCESS</small></div><strong>Asynq 异步消费</strong><span>独立扩缩容</span></header>
-                    <div class="compact-flow"><div><small>QUEUE</small><strong>Redis / Asynq</strong><span>service 投递任务</span></div><b class="flow-beam">→</b><div><small>REGISTRY</small><strong>Job Registry</strong><span>任务类型与处理器</span></div><b class="flow-beam">→</b><div><small>EXECUTE</small><strong>Handler</strong><span>重试 · 留存 · 运行记录</span></div></div>
+                    <div class="compact-flow"><div><small>QUEUE</small><strong>Redis / Asynq</strong><span>service 投递任务</span></div><b>→</b><div><small>REGISTRY</small><strong>Job Registry</strong><span>任务类型与处理器</span></div><b>→</b><div><small>EXECUTE</small><strong>Handler</strong><span>重试 · 留存 · 运行记录</span></div></div>
                   </article>
                   <article :class="['runtime-process', 'cron-process', { 'is-focused': activeProcessLegend === 'cron', 'is-dimmed': activeProcessLegend && activeProcessLegend !== 'cron' }]">
                     <header><div><i class="legend-cron"></i><small>CRON PROCESS</small></div><strong>动态定时调度</strong><span>默认直接执行</span></header>
                     <div class="cron-sources"><span>MySQL · task_definitions</span><span>Redis Pub/Sub · 配置刷新</span></div>
-                    <div class="compact-flow"><div><small>SCHEDULE</small><strong>robfig/cron</strong><span>秒级表达式 · 防重叠</span></div><b class="flow-beam">→</b><div><small>EXECUTE</small><strong>ExecuteHandler</strong><span>直接调用注册处理器</span></div><b class="flow-beam">→</b><div><small>STATE</small><strong>MySQL</strong><span>运行记录与调度状态</span></div></div>
+                    <div class="compact-flow"><div><small>SCHEDULE</small><strong>robfig/cron</strong><span>秒级表达式 · 防重叠</span></div><b>→</b><div><small>EXECUTE</small><strong>ExecuteHandler</strong><span>直接调用注册处理器</span></div><b>→</b><div><small>STATE</small><strong>MySQL</strong><span>运行记录与调度状态</span></div></div>
                   </article>
                 </div>
               </section>
 
               <section class="infrastructure-plane" aria-label="共享基础设施">
-                <div class="architecture-index"><b>03</b><span>STATE &amp; INFRASTRUCTURE</span></div>
+                <div class="architecture-index"><b>03</b><span>共享存储</span></div>
                 <div class="infrastructure-items"><div><small>RELATIONAL DATA</small><strong>MySQL</strong><span>业务、权限、任务与审计</span></div><div><small>CACHE / QUEUE / BUS</small><strong>Redis</strong><span>缓存、Asynq、Pub/Sub</span></div><div><small>OBJECT STORAGE</small><strong>Local / Aliyun OSS</strong><span>直传、分片与文件对象</span></div></div>
               </section>
             </div>
           </div>
+          <p class="stack-list">Gin · GORM · Casbin · JWT · OpenAPI · MySQL · Redis · Asynq · Docker</p>
         </div>
       </section>
 
       <section id="quickstart" class="section quickstart-section">
         <div class="container quickstart-layout">
-          <div class="quickstart-intro" data-reveal="left"><span class="eyebrow eyebrow-dark">GET IT RUNNING</span><h2>现在，启动你的<br />第一个后台服务。</h2><p>按当前仓库要求准备 Go、MySQL 与 Redis。每一步都给出可直接执行的命令和成功标志。</p>
-            <div class="requirements"><span>Go <b>≥ 1.27.2</b></span><span>MySQL <b>≥ 8.0</b></span><span>Redis <b>≥ 6.2</b> <small>可选</small></span></div>
+          <div class="quickstart-intro">
+            <h2>快速开始</h2>
+            <p>按顺序完成本地部署并登录管理端。</p>
+            <div class="requirements"><span>Go <b>≥ {{ minimumGoVersion }}</b></span><span>MySQL <b>≥ 8.0</b></span><span>Redis <b>≥ 6.2</b> <small>可选</small></span></div>
           </div>
-          <div class="setup-panel" data-reveal="right">
+          <div class="setup-panel">
             <div class="setup-tabs" role="group" aria-label="快速开始步骤">
               <button v-for="(stage, index) in setupStages" :key="stage.id" :class="{ active: activeSetup === index }" type="button" :aria-pressed="activeSetup === index" @click="activeSetup = index"><span>0{{ index + 1 }}</span>{{ stage.label }}</button>
             </div>
@@ -245,18 +223,11 @@
 
       <section id="tutorial" class="section tutorial-section">
         <div class="container">
-          <div class="section-split-head" data-reveal>
-            <div>
-              <span class="eyebrow">LEARN THE SYSTEM</span>
-              <h2>沿着一次真实请求，看懂项目怎么工作。</h2>
-              <p>教程不复述目录树，而是从你真正会修改的四个场景出发，带你穿透完整的分层协作链路。</p>
-            </div>
-            <div class="heading-stat-badge">
-              <strong>4</strong>
-              <span>个核心实战场景<br />全分层协作链路</span>
-            </div>
+          <div class="section-head">
+            <h2>开发教程</h2>
+            <a href="/docs/">查看全部文档 →</a>
           </div>
-          <div class="tutorial-workbench" data-reveal>
+          <div class="tutorial-workbench">
             <div class="tutorial-nav" role="group" aria-label="教程章节">
               <button v-for="(item, index) in tutorials" :key="item.id" :class="{ active: activeTutorial === index }" type="button" :aria-pressed="activeTutorial === index" @click="activeTutorial = index"><span>0{{ index + 1 }}</span><div><b>{{ item.title }}</b><small>{{ item.subtitle }}</small></div><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 9h11M10 5l4 4-4 4" /></svg></button>
             </div>
@@ -274,80 +245,69 @@
 
       <section id="api" class="section api-section">
         <div class="container">
-          <div class="section-split-head" data-reveal>
+          <div class="section-head">
             <div>
-              <span class="eyebrow">API CATALOG</span>
-              <h2>直接浏览项目现有接口。</h2>
-              <p>按业务分组、HTTP 方法或关键词筛选，快速确认路径、认证方式与请求示例。</p>
+              <h2>API 调用约定</h2>
+              <p>本地服务地址 <code>http://127.0.0.1:9001</code></p>
             </div>
-            <div class="heading-stat-badge">
-              <strong>{{ endpointCount }}</strong>
-              <span>个当前接口<br />{{ groupCount }} 个业务分组</span>
-            </div>
+            <a class="button button-primary" href="/api/">浏览 {{ groupCount }} 个分组的 {{ endpointCount }} 个接口 →</a>
           </div>
-        <section class="api-conventions" aria-labelledby="api-conventions-title" data-reveal>
-          <div class="conventions-intro">
-            <span class="eyebrow">COMMON CONVENTIONS</span>
-            <h3 id="api-conventions-title">公共调用约定</h3>
-            <p>接口详情只描述业务参数；鉴权、响应外壳、分页与 HTTP 状态遵循以下统一规则。</p>
-            <div class="base-url"><span>BASE URL</span><code>http://127.0.0.1:9001</code></div>
-          </div>
-          <article class="convention-card auth-convention">
-            <div class="convention-title"><span>01</span><div><h4>Token 与凭证</h4><p>普通登录态和权限接口共用 Bearer Token。</p></div></div>
-            <div class="convention-code"><code>Authorization: Bearer &lt;access_token&gt;</code><button type="button" @click="copyText(authHeaderExample, 'auth-header')">{{ copiedKey === 'auth-header' ? '已复制' : '复制' }}</button></div>
-            <ul class="convention-list">
-              <li><b>公开</b><span>无需凭证。</span></li>
-              <li><b>Access Token</b><span>只校验登录身份。</span></li>
-              <li><b>接口权限</b><span>校验身份后继续执行 Casbin 权限判定。</span></li>
-              <li><b>Refresh Cookie</b><span>浏览器携带 HttpOnly <code>refresh_token</code>，并发送 <code>X-Requested-With: XMLHttpRequest</code>。</span></li>
-              <li><b>WebSocket Ticket</b><span>先申请一次性 ticket，再通过 Query 参数建立连接。</span></li>
-            </ul>
-          </article>
-          <article class="convention-card response-convention">
-            <div class="convention-title"><span>02</span><div><h4>统一响应</h4><p><code>code=0</code> 表示业务成功，同时 HTTP 状态为 200。</p></div></div>
-            <div class="convention-json"><div><span>SUCCESS</span><button type="button" @click="copyText(commonSuccessExample, 'common-response')">{{ copiedKey === 'common-response' ? '已复制' : '复制' }}</button></div><pre><code>{{ commonSuccessExample }}</code></pre></div>
-            <p class="convention-note"><code>data</code> 是业务数据；无返回数据时为 <code>{}</code>。数组或标量会包装为 <code>data.result</code>，<code>request_id</code> 用于日志追踪。</p>
-          </article>
-          <article class="convention-card status-convention">
-            <div class="convention-title"><span>03</span><div><h4>分页与错误</h4><p>列表分页字段统一位于 <code>data</code> 内。</p></div></div>
-            <div class="pagination-contract"><code>total</code><code>per_page</code><code>current_page</code><code>last_page</code><code>data[]</code></div>
-            <div class="status-list">
-              <div><b>400</b><span>参数错误或业务冲突</span></div>
-              <div><b>401</b><span>未登录、Token 失效或登录凭证错误</span></div>
-              <div><b>403</b><span>已登录但没有接口权限</span></div>
-              <div><b>404</b><span>资源不存在</span></div>
-              <div><b>500 / 503</b><span>服务内部错误或依赖未就绪</span></div>
-            </div>
-            <p class="convention-note">失败时 <code>code != 0</code>，不要只判断 HTTP 200；前端应同时读取 HTTP 状态、<code>code</code> 和 <code>msg</code>。</p>
-          </article>
-        </section>
-          <div class="api-portal-banner" data-reveal>
-            <div class="portal-banner-content">
-              <div>
-                <span class="portal-eyebrow">STANDALONE WORKBENCH</span>
-                <h3>前往独立 API 目录工作台</h3>
-                <p>涵盖 {{ endpointCount }} 个路由端点、{{ groupCount }} 个业务分组、接口检索、参数表格与 cURL 代码生成。</p>
+          <div class="api-conventions">
+            <article class="convention-card auth-convention">
+              <div class="convention-title"><span>01</span><div><h3>Token 与凭证</h3><p>普通登录态和权限接口共用 Bearer Token。</p></div></div>
+              <div class="convention-code"><code>Authorization: Bearer &lt;access_token&gt;</code><button type="button" @click="copyText(authHeaderExample, 'auth-header')">{{ copiedKey === 'auth-header' ? '已复制' : '复制' }}</button></div>
+              <ul class="convention-list">
+                <li><b>公开</b><span>无需凭证。</span></li>
+                <li><b>Access Token</b><span>只校验登录身份。</span></li>
+                <li><b>接口权限</b><span>校验身份后继续执行 Casbin 权限判定。</span></li>
+                <li><b>Refresh Cookie</b><span>浏览器携带 HttpOnly <code>refresh_token</code>，并发送 <code>X-Requested-With: XMLHttpRequest</code>。</span></li>
+                <li><b>WebSocket Ticket</b><span>先申请一次性 ticket，再通过 Query 参数建立连接。</span></li>
+              </ul>
+            </article>
+            <article class="convention-card response-convention">
+              <div class="convention-title"><span>02</span><div><h3>统一响应</h3><p><code>code=0</code> 表示业务成功，同时 HTTP 状态为 200。</p></div></div>
+              <div class="convention-json"><div><span>SUCCESS</span><button type="button" @click="copyText(commonSuccessExample, 'common-response')">{{ copiedKey === 'common-response' ? '已复制' : '复制' }}</button></div><pre><code>{{ commonSuccessExample }}</code></pre></div>
+              <p class="convention-note"><code>data</code> 是业务数据；无返回数据时为 <code>{}</code>。数组或标量会包装为 <code>data.result</code>，<code>request_id</code> 用于日志追踪。</p>
+            </article>
+            <article class="convention-card status-convention">
+              <div class="convention-title"><span>03</span><div><h3>分页与错误</h3><p>列表分页字段统一位于 <code>data</code> 内。</p></div></div>
+              <div class="pagination-contract"><code>total</code><code>per_page</code><code>current_page</code><code>last_page</code><code>data[]</code></div>
+              <div class="status-list">
+                <div><b>400</b><span>参数错误或业务冲突</span></div>
+                <div><b>401</b><span>未登录、Token 失效或登录凭证错误</span></div>
+                <div><b>403</b><span>已登录但没有接口权限</span></div>
+                <div><b>404</b><span>资源不存在</span></div>
+                <div><b>500 / 503</b><span>服务内部错误或依赖未就绪</span></div>
               </div>
-              <div class="portal-banner-actions">
-                <a class="button button-primary button-large" href="/api/">
-                  <span>打开完整 API 目录 ({{ endpointCount }} 个端点)</span>
-                  <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 9h11M10 5l4 4-4 4" /></svg>
-                </a>
-              </div>
-            </div>
+              <p class="convention-note">失败时 <code>code != 0</code>，不要只判断 HTTP 200；前端应同时读取 HTTP 状态、<code>code</code> 和 <code>msg</code>。</p>
+            </article>
           </div>
         </div>
       </section>
-
-      <section class="closing-section"><div class="container closing-content" data-reveal><div><span class="eyebrow">OPEN SOURCE · MIT</span><h2>从可靠的基础开始，<br />专注构建你的业务。</h2><p>后端 Gin Layout 与前端 X-L-Admin 配套使用，也可以按自己的技术选型独立接入。</p></div><div class="closing-actions"><a class="button button-white" href="/docs/">阅读文档</a><a class="button button-outline" href="/api/">API 目录</a><a class="button button-outline" href="https://github.com/wannanbigpig/gin-layout" target="_blank" rel="noreferrer">GitHub 仓库</a></div></div></section>
     </main>
 
-    <footer class="site-footer"><div class="container footer-layout"><div><a class="brand footer-brand" href="#top"><img class="brand-mark" :src="theme === 'dark' ? '/gin-layout-mark-dark.svg' : '/gin-layout-mark.svg'" alt="Gin Layout Logo" /><span>Gin Layout</span></a><p>面向真实后台业务的 Go 工程骨架。</p></div><div class="footer-links"><a href="/docs/">文档</a><a href="/api/">API 目录</a><a href="#preview">产品预览</a><a href="#quickstart">快速开始</a><a href="https://github.com/wannanbigpig/gin-layout" target="_blank" rel="noreferrer">后端仓库</a><a href="https://github.com/wannanbigpig/go-admin-ui" target="_blank" rel="noreferrer">前端仓库</a></div><small data-allow-mismatch="text">© {{ currentYear }} Gin Layout · MIT License</small></div></footer>
+    <footer class="site-footer">
+      <div class="container footer-layout">
+        <a class="brand" href="#top">
+          <img class="brand-mark" :src="theme === 'dark' ? '/gin-layout-mark-dark.svg' : '/gin-layout-mark.svg'" alt="" />
+          <span>Gin Layout</span>
+        </a>
+        <div class="footer-links">
+          <a href="/docs/">文档</a><a href="/api/">API 目录</a>
+          <a href="#preview">产品预览</a><a href="#quickstart">快速开始</a>
+          <a href="https://github.com/wannanbigpig/gin-layout" target="_blank" rel="noreferrer">后端仓库</a>
+          <a href="https://github.com/wannanbigpig/go-admin-ui" target="_blank" rel="noreferrer">前端仓库</a>
+        </div>
+        <small data-allow-mismatch="text">© {{ currentYear }} Gin Layout · MIT License</small>
+      </div>
+    </footer>
   </div>
 </template>
 
 <script setup>
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
+import ProcessStack from './components/ProcessStack.vue'
+import ThemeToggle from './components/ThemeToggle.vue'
 import { useSiteTheme } from './theme.js'
 
 const endpointCount = __API_ENDPOINT_COUNT__
@@ -357,14 +317,13 @@ const { theme, handleThemeToggle } = useSiteTheme()
 
 const currentYear = new Date().getFullYear()
 const mobileMenuOpen = ref(false)
+const mainNav = ref(null)
+const menuToggle = ref(null)
 const githubStars = ref(null)
-const siteShell = ref(null)
 const showcaseImage = ref(null)
 const previewImageElements = ref([])
 const activePreviewId = ref('workspace')
 const previewCardIds = ref(['permissions', 'audit', 'api-catalog'])
-const hiddenPreviewIds = ref([])
-const previewSwapping = ref(false)
 const previewTargetIndex = ref(-1)
 const activeProcessLegend = ref('')
 const activeSetup = ref(0)
@@ -379,9 +338,6 @@ const commonSuccessExample = `{
   "request_id": "7d9d6d0e-51a3-4b80-a3b2-6ec759f5cd30"
 }`
 let copyTimer
-let revealObserver
-let pointerFrame
-let pointerPosition
 let githubStarsController
 
 function toggleProcessLegend(processName) {
@@ -393,21 +349,18 @@ function toggleProcessLegend(processName) {
 }
 
 function formatGithubStars(value) {
-  if (!Number.isFinite(value)) return '—'
   if (value < 1000) return String(value)
   return `${(value / 1000).toFixed(value < 10000 ? 1 : 0)}k`
 }
 
 async function loadGithubStars() {
-  githubStarsController?.abort()
   githubStarsController = new AbortController()
-  const controller = githubStarsController
-  const timeoutId = window.setTimeout(() => controller.abort(), 5000)
+  const timeoutId = window.setTimeout(() => githubStarsController.abort(), 5000)
 
   try {
     const response = await fetch('https://api.github.com/repos/wannanbigpig/gin-layout', {
       headers: { Accept: 'application/vnd.github+json' },
-      signal: controller.signal,
+      signal: githubStarsController.signal,
     })
     if (!response.ok) return
 
@@ -416,36 +369,38 @@ async function loadGithubStars() {
       githubStars.value = repository.stargazers_count
     }
   } catch {
-    // GitHub 不可用时保留占位符，不影响导航与页面其余内容。
+    // GitHub 不可用时隐藏星标数，不影响导航与页面其余内容。
   } finally {
     window.clearTimeout(timeoutId)
-    if (githubStarsController === controller) githubStarsController = undefined
+    githubStarsController = undefined
   }
 }
 
 const navItems = [
-  { id: 'preview', label: '产品预览' },
   { id: 'features', label: '核心能力' },
+  { id: 'preview', label: '产品预览' },
+  { id: 'architecture', label: '后端架构' },
   { id: 'quickstart', label: '快速开始' }
 ]
 
 const capabilities = [
-  { title: '身份与权限', description: '双 Token 会话、Casbin 接口鉴权与菜单按钮权限共用一套数据关系。', tags: ['JWT', 'RBAC', 'Session'], icon: 'M4 24V10l10-6 10 6v14M9 24v-8h10v8M14 4v7' },
-  { title: '声明式路由', description: '路由、认证策略、API 元数据与测试契约从同一个 Catalog 生成。', tags: ['Route Tree', 'Catalog', 'OpenAPI'], icon: 'M5 6h7M16 6h7M9 6v8h10v8M15 18l4 4 4-4' },
-  { title: '文件与存储', description: '覆盖本地上传、直传、分片、目录、回收站和可切换对象存储配置。', tags: ['Local', 'OSS', 'Multipart'], icon: 'M4 9h8l2 3h10v11H4zM7 9V5h7l3 4' },
-  { title: '任务与审计', description: 'service、worker、cron 进程解耦，请求日志与任务记录完整留痕。', tags: ['Asynq', 'Cron', 'Audit'], icon: 'M14 4a10 10 0 1 0 10 10M14 8v7l5 3M20 4h4v4' }
+  { title: '身份与权限', description: 'JWT 管理登录会话，Casbin 校验接口权限，菜单和按钮按角色展示。', icon: 'M14 3 4 7v7q0 7 10 11 10-4 10-11V7ZM10 14l3 3 5-6' },
+  { title: '声明式路由', description: '路由、认证策略、API 元数据与测试契约从同一个 Catalog 生成。', icon: 'M11 3h6v6h-6zM3 19h7v6H3zM18 19h7v6h-7zM14 9v5M6.5 19v-5h15v5' },
+  { title: '文件与存储', description: '覆盖本地上传、直传、分片、目录、回收站和可切换对象存储配置。', icon: 'M4 9h8l2 3h10v11H4zM7 9V5h7l3 4' },
+  { title: '任务与审计', description: '独立调度定时任务、消费异步队列，保留请求日志与任务记录。', icon: 'M14 3a11 11 0 1 0 0 22 11 11 0 1 0 0-22M14 8v7l5 3' }
 ]
 
 const previewSlides = [
-  { id: 'permissions', image: '/screenshots/x-l-admin-super-admin-users.jpg', alt: '超级管理员用户与权限管理截图', label: '权限与组织管理', title: '动态菜单与权限', description: '管理员、部门、角色、菜单和接口权限形成完整的后台授权链路。' },
-  { id: 'workspace', image: '/screenshots/x-l-admin-super-admin-home.jpg', alt: '超级管理员工作台截图', label: '超级管理员工作台', title: '角色化工作台', description: '根据当前用户展示快捷入口、登录信息与可访问的运营数据。' },
-  { id: 'audit', image: '/screenshots/x-l-admin-super-admin-logs.jpg', alt: '超级管理员请求日志截图', label: '请求日志与风险标记', title: '审计与风险标记', description: '集中展示最近操作、风险级别与数据变更，便于日常追溯。' },
-  { id: 'api-catalog', image: '/screenshots/x-l-admin-super-admin-api-list.png', alt: '超级管理员接口权限列表截图，展示筛选、鉴权模式与操作列', label: '接口权限目录', title: '完整数据视图', description: '在宽屏布局中完整展示筛选、接口权限、鉴权模式和操作列，适合复杂管理场景。' }
+  { id: 'permissions', image: '/screenshots/x-l-admin-super-admin-users.jpg', alt: '超级管理员用户与权限管理截图', label: '权限与组织管理', title: '动态菜单与权限', description: '为管理员分配角色、菜单和接口权限。' },
+  { id: 'workspace', image: '/screenshots/x-l-admin-super-admin-home.jpg', alt: '超级管理员工作台截图', label: '超级管理员工作台', title: '角色化工作台', description: '按当前用户权限展示快捷入口与运营数据。' },
+  { id: 'audit', image: '/screenshots/x-l-admin-super-admin-logs.jpg', alt: '超级管理员请求日志截图', label: '请求日志与风险标记', title: '审计与风险标记', description: '核对操作记录、风险级别与数据变更。' },
+  { id: 'api-catalog', image: '/screenshots/x-l-admin-super-admin-api-list.png', alt: '超级管理员接口权限列表截图，展示筛选、鉴权模式与操作列', label: '接口权限目录', title: '接口权限目录', description: '按路径筛选接口，核对鉴权方式与权限。' }
 ]
 const previewSlideMap = new Map(previewSlides.map((slide) => [slide.id, slide]))
 
+const minimumGoVersion = '1.27.5'
 const setupStages = [
-  { id: 'clone', label: '获取代码', title: '克隆仓库并安装依赖', description: '先确认本地 Go 版本满足 go.mod，再下载项目依赖。', notes: ['最低 Go 1.27.2；低版本自动下载工具链需要联网，离线环境请预先安装', '命令应在项目根目录执行'], code: `git clone https://github.com/wannanbigpig/gin-layout.git
+  { id: 'clone', label: '获取代码', title: '克隆仓库并安装依赖', description: '先确认本地 Go 版本满足 go.mod，再下载项目依赖。', notes: [`最低 Go ${minimumGoVersion}，低版本自动下载工具链需要联网，离线环境请预先安装`, '命令应在项目根目录执行'], code: `git clone https://github.com/wannanbigpig/gin-layout.git
 cd gin-layout
 go mod download
 go mod verify` },
@@ -476,7 +431,7 @@ curl http://127.0.0.1:9001/health/readiness` },
     title: '连接本地后端并打开管理端',
     description: '保持 service 运行，在新终端安装配套管理端。默认开发配置通过同源代理连接本机 9001 端口，不启用 Mock。',
     notes: [
-      'Node.js ^22.22.2、^24.15.0 或 ≥26.0.0；使用 packageManager 固定的 pnpm 12.4.1',
+      'Node.js ^22.22.2、^24.15.0 或 ≥26.0.0；使用 packageManager 固定的 pnpm 12.10.0',
       '打开 http://127.0.0.1:3000；后端地址变化时修改 .env.development 的 VITE_PROXY_TARGET'
     ],
     code: `# 在 gin-layout 的同级目录执行
@@ -537,21 +492,36 @@ const activePreviewSlide = computed(() => previewSlideMap.get(activePreviewId.va
 const previewCards = computed(() => previewCardIds.value.map((id) => previewSlideMap.get(id)))
 
 function closeMenu() { mobileMenuOpen.value = false }
+
+function dismissMenu() {
+  if (!mobileMenuOpen.value) return
+  closeMenu()
+  menuToggle.value.focus()
+}
+
+function handleNavFocusOut(event) {
+  // WebKit 点按链接时会先失焦且没有下一个焦点，等链接自身处理点击。
+  if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) closeMenu()
+}
+
+async function toggleMenu() {
+  mobileMenuOpen.value = !mobileMenuOpen.value
+  if (mobileMenuOpen.value) {
+    await nextTick()
+    mainNav.value.querySelector('a').focus()
+  }
+}
+
 function setPreviewImageRef(element, index) {
   previewImageElements.value[index] = element
-}
-function isPreviewHidden(slideId) {
-  return hiddenPreviewIds.value.includes(slideId)
 }
 
 // 现代 View Transitions API 优先，消除 1.2s 漫长等待与图像拉伸变形
 async function selectPreview(index) {
-  if (previewSwapping.value) return
+  if (previewTargetIndex.value !== -1) return
   const incomingId = previewCardIds.value[index]
   const outgoingId = activePreviewId.value
-  if (!incomingId || incomingId === outgoingId) return
 
-  previewSwapping.value = true
   previewTargetIndex.value = index
 
   const commitSwap = () => {
@@ -568,7 +538,6 @@ async function selectPreview(index) {
   if (reduceMotion || !topImage || !cardImage) {
     commitSwap()
     await nextTick()
-    previewSwapping.value = false
     previewTargetIndex.value = -1
     return
   }
@@ -589,7 +558,6 @@ async function selectPreview(index) {
     } finally {
       topImage.style.viewTransitionName = ''
       cardImage.style.viewTransitionName = ''
-      previewSwapping.value = false
       previewTargetIndex.value = -1
     }
     return
@@ -610,7 +578,6 @@ async function selectPreview(index) {
   try {
     await topAnim.finished
   } finally {
-    previewSwapping.value = false
     previewTargetIndex.value = -1
   }
 }
@@ -624,66 +591,10 @@ async function copyText(value, key) {
   } catch { copiedKey.value = '' }
 }
 
-function initMotion() {
-  const shell = siteShell.value
-  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  if (!shell || reduceMotion) return
-
-  const revealItems = shell.querySelectorAll('[data-reveal]')
-  if ('IntersectionObserver' in window) {
-    revealObserver = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (!entry.isIntersecting) return
-        entry.target.classList.add('is-visible')
-        revealObserver?.unobserve(entry.target)
-      })
-    }, { rootMargin: '0px 0px -10% 0px', threshold: 0.08 })
-    revealItems.forEach((item) => revealObserver.observe(item))
-    shell.classList.add('motion-ready')
-  }
-
-  if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return
-  window.addEventListener('pointermove', handlePointerMove, { passive: true })
-  window.addEventListener('pointerleave', resetPointerMotion)
-}
-
-function handlePointerMove(event) {
-  pointerPosition = { x: event.clientX, y: event.clientY }
-  if (pointerFrame) return
-  pointerFrame = window.requestAnimationFrame(() => {
-    const shell = siteShell.value
-    if (!shell || !pointerPosition) return
-    const xRatio = pointerPosition.x / window.innerWidth
-    const yRatio = pointerPosition.y / window.innerHeight
-    shell.style.setProperty('--pointer-x', `${(xRatio * 100).toFixed(2)}%`)
-    shell.style.setProperty('--pointer-y', `${(yRatio * 100).toFixed(2)}%`)
-    shell.style.setProperty('--parallax-x', `${((xRatio - 0.5) * 16).toFixed(2)}px`)
-    shell.style.setProperty('--parallax-y', `${((yRatio - 0.5) * 12).toFixed(2)}px`)
-    shell.style.setProperty('--tilt-x', `${((0.5 - yRatio) * 1.8).toFixed(2)}deg`)
-    shell.style.setProperty('--tilt-y', `${((xRatio - 0.5) * 2.2).toFixed(2)}deg`)
-    pointerFrame = undefined
-  })
-}
-
-function resetPointerMotion() {
-  const shell = siteShell.value
-  shell?.style.setProperty('--parallax-x', '0px')
-  shell?.style.setProperty('--parallax-y', '0px')
-  shell?.style.setProperty('--tilt-x', '0deg')
-  shell?.style.setProperty('--tilt-y', '0deg')
-}
-
-onMounted(() => {
-  loadGithubStars()
-  initMotion()
-})
+onMounted(loadGithubStars)
 
 onUnmounted(() => {
   githubStarsController?.abort()
-  window.removeEventListener('pointermove', handlePointerMove)
-  window.removeEventListener('pointerleave', resetPointerMotion)
   window.clearTimeout(copyTimer)
-  if (pointerFrame) window.cancelAnimationFrame(pointerFrame)
-  revealObserver?.disconnect()
 })
 </script>

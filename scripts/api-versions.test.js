@@ -90,6 +90,24 @@ test('a backend without a compatible formal admin release can still show its own
   assert.equal(f.state.error.value, '')
 })
 
+test('manual refresh matches a newly published admin for a pinned backend without replacing a matched pair', async () => {
+  const f = fixture('https://docs.example/api/?apiVersion=v0.10.0&view=versions')
+  f.frontend([])
+  await f.state.refresh()
+  assert.equal(f.state.source.value.frontend, null)
+
+  f.frontend(releases('v0.10.3'))
+  await f.state.refresh(true)
+  assert.equal(f.state.source.value.frontend?.tag, 'v0.10.3')
+  assert.equal(new URL(f.location.href).searchParams.get('adminVersion'), 'v0.10.3')
+
+  f.frontend(releases('v0.10.4', 'v0.10.3'))
+  await f.state.refresh(true)
+  assert.equal(f.state.source.value.frontend.tag, 'v0.10.3')
+  assert.equal(f.state.source.value.tag, 'v0.10.0')
+  assert.deepEqual(f.calls, ['v0.10.0'])
+})
+
 test('unchanged automatic refresh does not clear the catalog or repeat version requests', async () => {
   const f = fixture(); await f.state.refresh(); await f.state.refresh(true)
   assert.deepEqual(f.calls, ['v0.11.0'])
@@ -126,6 +144,11 @@ test('late requests and disposal cannot overwrite the active version', async () 
   const original = f.client.backend
   f.client.backend = (tag) => tag === 'v0.10.0' ? new Promise((done) => { resolve = done }) : original(tag)
   const pending = f.state.choose('v0.10.0')
+  const requested = new URL(f.location.href).searchParams
+  assert.equal(requested.get('apiVersion'), 'v0.10.0')
+  assert.equal(requested.has('adminVersion'), false)
+  assert.equal(f.state.documentation.value, null)
+  assert.equal(f.state.loading.value, true)
   await f.state.choose('v0.11.0')
   resolve(await original('v0.10.0')); await pending
   assert.equal(f.state.source.value.tag, 'v0.11.0')

@@ -63,6 +63,8 @@ go run main.go -c ./config.yaml command migrate up
 
 Migration 先于新版本服务启动。缺少权限版本表等关键结构时，系统会 fail-closed，而不是绕过安全检查继续运行。
 
+v0.11.0 的 `init_table` 已包含 `task_outbox`。执行完两对初始化迁移后，确认 `command migrate version` 为 `20260425000002`、`dirty=false`，并核实 `task_outbox` 表已创建。启用队列时，Cron 在启动时检查此表并安排任务和取消结果通知的补投。若先启动了 Cron，补齐迁移后重启该进程。
+
 ### 3. 同步声明式元数据
 
 路由代码变化后先在源码构建阶段重新生成并审查 OpenAPI：
@@ -92,6 +94,8 @@ go run main.go -c ./config.yaml command task sync-definitions
 2. 发布 Service。
 3. 发布唯一 Cron 实例。
 4. 发布前端静态资源。
+
+接入[业务任务与定时投递](./task-runtime.md)时，三个进程使用同一份任务声明。先验证 Worker 可消费旧消息和新消息，再开放新的业务提交和定时扫描。回退时先停提交和扫描，保留兼容的 Worker、补投进程与订阅者，核对未结运行和未确认的通知后再撤下处理器。回滚 `task_outbox` 迁移会删除所有投递记录和去重凭据。
 
 如果版本修改了 Redis namespace、消息格式、任务载荷或密钥派生规则，不要让新旧版本长时间混跑。应在 Release Notes 中明确停机或协调重启窗口。
 
